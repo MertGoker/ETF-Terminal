@@ -13,6 +13,7 @@ same chart payloads from a real browser session and drops one bundle into
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -86,9 +87,15 @@ def load_capture(path):
 
 
 def main():
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("captures", nargs="*",
+                    help="capture files to convert (default: every raw/*.json)")
+    args = ap.parse_args()
+
     raw_dir = os.path.join(HERE, "raw")
-    if len(sys.argv) > 1:
-        paths = sys.argv[1:]
+    if args.captures:
+        paths = args.captures
     else:
         paths = sorted(os.path.join(raw_dir, f) for f in os.listdir(raw_dir)
                        if f.endswith(".json")) if os.path.isdir(raw_dir) else []

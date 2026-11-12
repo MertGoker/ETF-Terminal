@@ -497,3 +497,7 @@ vercel.json            static config — output directory web/
   return usable history, and 2,104 of TEFAS's 2,173 funds do — the other 69 are
   published with a price of 0.00 every day, so they are skipped rather than charted.
 - Nothing in this repository is investment advice.
+
+---
+
+Retrieval is documented in full in **[RETRIEVAL.md](RETRIEVAL.md)**.
