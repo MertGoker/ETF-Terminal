@@ -52,7 +52,8 @@ def clip(series: dict) -> dict:
 
 def columnar(entry):
     """Compact capture -> the same columnar OHLCV shape fetch_etfs writes."""
-    t, o, h, l, c, v = [], [], [], [], [], []
+    t, o, h, l, c, v, a = [], [], [], [], [], [], []
+    has_adj = bool(entry.get("a"))
     stamps = entry["t"]
     for i, ts in enumerate(stamps):
         def at(key):
@@ -67,6 +68,9 @@ def columnar(entry):
         hi = max(op, close) if hi is None else hi
         lo = min(op, close) if lo is None else lo
 
+        if has_adj:
+            adj = at("a")
+            a.append(round(float(adj if adj is not None else close), 6))
         t.append(int(ts))
         o.append(round(float(op), 6))
         h.append(round(float(hi), 6))
@@ -76,7 +80,10 @@ def columnar(entry):
 
     if not t:
         return None
-    return {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v}
+    out = {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v}
+    if has_adj and len(a) == len(t):
+        out["a"] = a
+    return out
 
 
 def load_capture(path):

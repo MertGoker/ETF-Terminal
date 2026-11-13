@@ -29,6 +29,51 @@ from resample import compact, ensure_daily  # noqa: E402
 from universe import category_map  # noqa: E402
 
 
+def scan_coverage(data_dir, min_share):
+    """Latest timestamp per market that most of its funds actually have.
+
+    Retrieval runs during a session, so the newest bar is whatever the feed
+    had at that moment: present for some funds and not others, and often
+    internally inconsistent (an open from one snapshot, high/low/close from
+    the next). Leaving it in makes two funds non-comparable purely on which
+    batch fetched them, which is fatal when the point is comparing them.
+
+    Any trailing date held by fewer than `min_share` of a market's funds is
+    treated as that partial edge and trimmed.
+    """
+    counts, totals = {}, {}
+    for folder in ("us", "tr"):
+        d = os.path.join(data_dir, folder)
+        if not os.path.isdir(d):
+            continue
+        c, n = {}, 0
+        for fn in os.listdir(d):
+            if not fn.endswith(".json"):
+                continue
+            try:
+                rec = json.load(open(os.path.join(d, fn), encoding="utf-8"))
+            except Exception:
+                continue
+            n += 1
+            for ts in (rec.get("series", {}).get("1d", {}).get("t") or [])[-10:]:
+                c[ts] = c.get(ts, 0) + 1
+        counts[folder], totals[folder] = c, n
+
+    cutoff = {}
+    for folder, c in counts.items():
+        n = totals[folder] or 1
+        keep = [ts for ts, hits in c.items() if hits / n >= min_share]
+        if not keep:
+            continue
+        cutoff[folder] = max(keep)
+        dropped = sorted(ts for ts in c if ts > cutoff[folder])
+        for ts in dropped:
+            day = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %a")
+            print(f"-> {folder}: dropping {day} — only {c[ts]}/{n} funds "
+                  f"({100 * c[ts] / n:.1f}%) have it, partial session")
+    return cutoff
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -37,6 +82,10 @@ def main():
     ap.add_argument("--keep", nargs="+", default=["1d"], help="resolutions to keep")
     ap.add_argument("--recategorise", action="store_true",
                     help="re-derive US categories from fund names")
+    ap.add_argument("--min-coverage", type=float, default=0.90,
+                    help="drop trailing dates present on fewer than this share of a "
+                         "market's funds (0 disables). Guards against the partial "
+                         "session that exists at fetch time.")
     ap.add_argument("--drop-empty", action="store_true",
                     help="delete funds left with no bars inside --history-start "
                          "(delisted or dormant; the retriever can refetch them)")
@@ -44,6 +93,7 @@ def main():
 
     start = int(datetime.strptime(args.history_start, "%Y-%m-%d")
                 .replace(tzinfo=timezone.utc).timestamp())
+    cutoff = scan_coverage(args.data, args.min_coverage) if args.min_coverage else {}
     keep = set(args.keep)
     dropped = []
     cats = category_map() if args.recategorise else {}
@@ -68,13 +118,17 @@ def main():
                 print(f"   !! {fn}: no daily series after normalising, left alone")
                 continue
 
+            end = cutoff.get(folder)
             out = {}
             for k, v in series.items():
                 t = v["t"]
                 i = 0
                 while i < len(t) and t[i] < start:
                     i += 1
-                out[k] = compact({kk: vv[i:] for kk, vv in v.items()})
+                j = len(t)
+                while end is not None and j > i and t[j - 1] > end:
+                    j -= 1
+                out[k] = compact({kk: vv[i:j] for kk, vv in v.items() if isinstance(vv, list)})
 
             # A fund whose whole history predates the window has nothing left
             # to chart. Summarising an empty series raises, and showing it

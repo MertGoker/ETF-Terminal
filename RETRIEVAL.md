@@ -36,7 +36,7 @@ this IP. Skip to [§6 When the provider says 429](#6-when-the-provider-says-429)
 
 | Market | Source | What it gives | Limit |
 |---|---|---|---|
-| **United States** | Yahoo Finance public chart endpoint | OHLC **and volume**, daily | ~5,771 listed ETFs |
+| **United States** | Yahoo Finance public chart endpoint | OHLC, volume **and adjusted close**, daily | ~5,771 listed ETFs |
 | **United States** | Nasdaq Trader symbol directory | the ticker list itself | refreshed daily by Nasdaq |
 | **Türkiye** | TEFAS (Takasbank) | one **net asset value per day** — no open/high/low, no volume | 60 months, 2,173 funds |
 
@@ -127,7 +127,8 @@ retriever/
   "dailySource": "feed",      // "feed" | "tefas" | "1h" (aggregated)
   "baseIntervals": ["1d"],
   "series": { "1d": { "t": [...], "o": [...], "h": [...],
-                      "l": [...], "c": [...], "v": [...] } },
+                      "l": [...], "c": [...], "v": [...],
+                      "a": [...] } },   // adjusted close — see below
   "stats": { "last": 778.57, "chgPct": 0.6, "ytdPct": 13.96,
              "high52": 781.62, "low52": 629.28, "avgVol": 42850000,
              "bars": 499, "firstDate": "2024-10-14", "lastDate": "2026-10-09",
@@ -191,6 +192,45 @@ than downloading eight thousand funds.
 ---
 
 ## 5. What happens to the numbers
+
+### Price versus return
+
+Charts draw `c`, the price that actually printed. **Every return is computed
+from `a`, the adjusted close.** The two are not interchangeable: an ETF drops
+by its distribution on the ex-date, so a raw price series understates a
+distributing fund badly, and the error is biased by strategy rather than
+random.
+
+Measured over two years before this was fixed:
+
+| Fund | Raw price return | Adjusted | Gap |
+|---|---|---|---|
+| QYLD | −1.3% | +27.7% | 29 pp |
+| JEPI | −2.3% | +15.7% | 18 pp |
+| HYG | −3.2% | +9.4% | 13 pp |
+| SPY | +30.2% | +33.2% | 3 pp |
+| ARKK | +63.0% | +63.0% | 0 |
+
+Comparing an options-income theme against a growth theme on raw prices is
+meaningless. `stats.totalReturn` records whether a fund's numbers came from
+an adjusted series; TEFAS net asset values are already distribution-inclusive
+for accumulating funds and carry no `a`.
+
+Adjustment also absorbs splits below the 10× flagging threshold, which the
+break detector alone would miss.
+
+### The partial session
+
+Retrieval runs while a market is open, so the newest bar is whatever the feed
+had at that moment: present for some funds and not others, and often
+internally inconsistent — an open from one snapshot, high/low/close from the
+next. In one run 1,021 funds had `open > high` on that bar, and only 61% of
+US funds had the bar at all, which made two funds non-comparable purely on
+which batch fetched them.
+
+`normalize.py --min-coverage 0.90` drops any trailing date held by fewer than
+90% of a market's funds. Removing one such bar moved the Semiconductors
+median from 16.4% to 17.3%.
 
 ### Clipping and rounding — `normalize.py`, `resample.py`
 

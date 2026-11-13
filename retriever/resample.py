@@ -93,4 +93,6 @@ def compact(series: dict, max_days: int | None = None, now: int | None = None) -
     for k in ("o", "h", "l", "c"):
         out[k] = [round_price(x) for x in series[k][start:]]
     out["v"] = series["v"][start:]
+    if series.get("a"):                       # adjusted close, when present
+        out["a"] = [round_price(x) for x in series["a"][start:]]
     return out

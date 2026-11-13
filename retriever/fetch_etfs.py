@@ -281,16 +281,30 @@ def detect_break(stamps, closes, factor: float = 10.0):
 
 
 def summarise(daily: dict, meta: dict, price_type: str = "market") -> dict:
+    """Headline stats for the market list.
+
+    Returns are computed from the adjusted close (`a`) when the series has
+    one. The raw close is what a chart should draw -- it is the price that
+    actually printed -- but it is not what the fund returned: an ETF drops by
+    its distribution on the ex-date, so a price series understates a
+    distributing fund badly. QYLD's raw price return over two years is -1.3%
+    against a total return of +27.7%, and the error is biased by strategy,
+    which makes raw-price comparisons between themes meaningless.
+    """
     """Headline stats for the market list, computed from the daily series."""
     closes, stamps, vols = daily["c"], daily["t"], daily["v"]
+    # `ret` drives every return number; `closes` stays the quoted price.
+    ret = daily.get("a") or closes
+    if len(ret) != len(closes):
+        ret = closes
     last = closes[-1]
     prev = closes[-2] if len(closes) > 1 else None
 
     ytd_anchor_ts = int(YTD_ANCHOR.timestamp())
     ytd_base = None
-    for ts, close in zip(stamps, closes):
+    for ts, value in zip(stamps, ret):
         if ts >= ytd_anchor_ts:
-            ytd_base = close
+            ytd_base = value
             break
 
     window = [(ts, cl) for ts, cl in zip(stamps, closes) if ts >= stamps[-1] - 365 * 86400]
@@ -310,9 +324,10 @@ def summarise(daily: dict, meta: dict, price_type: str = "market") -> dict:
 
     return {
         "last": round(last, 4),
-        "chgPct": pct(last, prev),
+        "chgPct": pct(ret[-1], ret[-2] if len(ret) > 1 else None),
         **({"priceBreak": brk, "suspect": True} if brk else {}),
-        "ytdPct": pct(last, ytd_base),
+        "ytdPct": pct(ret[-1], ytd_base),
+        "totalReturn": bool(daily.get("a")),
         "high52": round(max(win_closes), 4),
         "low52": round(min(win_closes), 4),
         "avgVol": int(sum(vols[-30:]) / max(1, len(vols[-30:]))),
