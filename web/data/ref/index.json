@@ -1,0 +1,45 @@
+{
+ "generatedAt": "2026-11-29T17:33:15+00:00",
+ "series": {
+  "USDTRY": {
+   "id": "USDTRY",
+   "symbol": "USDTRY=X",
+   "kind": "fx",
+   "name": "US Dollar / Turkish Lira",
+   "quote": "TRY",
+   "bars": 1276,
+   "firstDate": "2022-01-03",
+   "lastDate": "2026-11-29"
+  },
+  "XU100": {
+   "id": "XU100",
+   "symbol": "XU100.IS",
+   "kind": "index",
+   "name": "BIST 100",
+   "quote": "TRY",
+   "bars": 1226,
+   "firstDate": "2022-01-03",
+   "lastDate": "2026-11-27"
+  },
+  "XU030": {
+   "id": "XU030",
+   "symbol": "XU030.IS",
+   "kind": "index",
+   "name": "BIST 30",
+   "quote": "TRY",
+   "bars": 1224,
+   "firstDate": "2022-01-03",
+   "lastDate": "2026-11-27"
+  },
+  "GSPC": {
+   "id": "GSPC",
+   "symbol": "^GSPC",
+   "kind": "index",
+   "name": "S&P 500",
+   "quote": "USD",
+   "bars": 1231,
+   "firstDate": "2022-01-03",
+   "lastDate": "2026-11-27"
+  }
+ }
+}

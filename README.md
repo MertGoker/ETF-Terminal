@@ -54,10 +54,96 @@ Verified on Python 3.11.4.
 
 ---
 
-## 3. The four pages
+## 3. Where everything is
 
-The terminal is one static page with four sections, switched by the nav and
-addressable by hash (`#home`, `#etfs`, `#portfolio`, `#system`). Pages are
+### Coursework documents
+
+| file | what it is |
+|---|---|
+| **`submissions/ALL_SUBMISSIONS.md`** | **all four submissions in one document — start here** |
+| `submissions/SUBMISSION_1.md` | project setup, data sources, currency decision |
+| `submissions/SUBMISSION_2.md` | universe filtering, the access filter, initial portfolio |
+| `submissions/SUBMISSION_3.md` | algorithm, components written from scratch, validation, both regimes, the parameter search |
+| `submissions/SUBMISSION_4.md` | results, interpretation, and the table of faults found |
+| `RETRIEVAL.md` | how the price data is collected |
+| `DEPLOY.md` | putting the dashboard online |
+| `portfolio/README.md` | the algorithm layer, module by module |
+
+Every figure quoted in those documents comes from `web/data/algo.json`, which
+`portfolio/export_web.py` writes. They are generated from the measurements
+rather than typed in, so the documents and the dashboard cannot disagree.
+
+### Repository layout
+
+```
+.
+├── submissions/              coursework write-ups
+│   ├── ALL_SUBMISSIONS.md       the four, combined
+│   └── SUBMISSION_1..4.md       individually, unedited
+│
+├── retriever/                data collection — standard library only
+│   ├── fetch_etfs.py            US universe, Yahoo public chart endpoint
+│   ├── tefas.py                 Turkish universe, TEFAS official registry
+│   ├── build_refs.py            USD/TRY, BIST 100, BIST 30, S&P 500
+│   ├── merge_recent.py          splice a short capture onto stored history
+│   ├── classify.py              category and theme tagging
+│   ├── resample.py              OHLCV aggregation, price rounding
+│   ├── normalize.py             shared record shaping
+│   ├── universe.py              US + BIST ticker lists
+│   ├── us_universe.py           Nasdaq-sourced US ETF list
+│   ├── receiver.py / pull.html  browser bridge for when the feed throttles
+│   ├── build_from_raw.py        turn a bridge capture into data files
+│   └── run_all.sh / run_sample.sh
+│
+├── portfolio/                the algorithm — see portfolio/README.md
+│   ├── data.py                  point-in-time panel, lira conversion, AsOf view
+│   ├── clean.py                 NAV redenomination and bad-print repair
+│   ├── cash.py                  the cash benchmark, both currencies
+│   ├── signals.py               ranking engine          ← written from scratch
+│   ├── volatility.py            EWMA / GARCH(1,1) / GRU ← GARCH from scratch
+│   ├── covariance.py            Ledoit-Wolf shrinkage   ← written from scratch
+│   ├── regime.py                two-state HMM, Baum-Welch ← written from scratch
+│   ├── optimizer.py             equal risk contribution ← written from scratch
+│   ├── trading.py               no-trade bands, costs   ← written from scratch
+│   ├── backtest.py              walk-forward engine
+│   ├── strategies.py            the A0–A3 ladder
+│   ├── metrics.py               performance, risk, signal quality
+│   ├── genetic.py               parameter search        ← written from scratch
+│   ├── verify_data.py           23 checks on the inputs
+│   ├── verify_portfolio.py      25 checks on the models
+│   ├── bench_runtime.py         measured scaling
+│   ├── run_ga.py                freeze parameters in-sample
+│   ├── run_all.py               the full comparison
+│   └── export_web.py            write web/data/algo.json
+│
+├── web/                      the deployable site
+│   ├── index.html               markup, design tokens, both themes
+│   ├── app.js                   five pages, chart, export, System, Algorithm
+│   └── data/
+│       ├── manifest.json        index and headline stats
+│       ├── market-us.json       US fund rows
+│       ├── market-tr.json       Turkish fund rows
+│       ├── themes.json          theme groupings
+│       ├── algo.json            everything the Algorithm page shows
+│       ├── ref/                 USDTRY, XU100, XU030, GSPC
+│       ├── us/                  one file per US fund
+│       └── tr/                  one file per Turkish fund
+│
+├── api/                      Vercel functions (deployed control plane)
+├── control_plane/            local FastAPI service (health, sync)
+├── .github/workflows/        scheduled data refresh
+├── artifact/                 the page rebuilt for Claude Artifacts
+├── serve.py                  threaded, gzipped local dev server
+├── build_artifact.py         derive artifact/ from web/
+└── vercel.json               static config, output directory web/
+```
+
+---
+
+## 4. The five pages
+
+The terminal is one static page with five sections, switched by the nav and
+addressable by hash (`#home`, `#etfs`, `#algorithm`, `#portfolio`, `#system`). Pages are
 toggled rather than rebuilt, so the chart, the selected fund and the scroll
 position all survive moving between them.
 
@@ -65,6 +151,7 @@ position all survive moving between them.
 |---|---|
 | **Home** | reserved — placeholder only |
 | **ETFs** | the working terminal: fund list, chart, statistics, Excel export |
+| **Algorithm** | the portfolio method, its results in both currency regimes, and the evidence for and against it |
 | **My Portfolio** | reserved — placeholder only |
 | **System** | operations — health, deployment status, data synchronisation |
 
@@ -85,7 +172,7 @@ has to be checkable.
 
 ---
 
-## 4. The System page
+## 5. The System page
 
 Four status banners, one line each, so the whole operational picture and both
 actions fit a single screen. Detail sits behind a per-banner disclosure; the two
@@ -176,7 +263,7 @@ health still work everywhere.
 
 ---
 
-## 5. The process, step by step
+## 6. The process, step by step
 
 ```
   Yahoo Finance chart endpoint  (public, keyless)
@@ -252,7 +339,7 @@ python3 -m http.server 8080 --directory web
 
 ---
 
-## 6. Time steps and how they are built
+## 7. Time steps and how they are built
 
 Only **two** resolutions are stored per fund. Everything coarser is resampled
 in the browser, which keeps the payload at ~2.6 MB for 17 funds instead of
@@ -276,7 +363,7 @@ look broken. It costs one request per fund and about 25 KB.
 
 ---
 
-## 7. Borsa İstanbul: a real caveat
+## 8. Borsa İstanbul: a real caveat
 
 Yahoo publishes **6,000+ hourly bars** for BIST ETFs but returns **exactly one
 daily bar** — every `range` and `period1/period2` combination gives the same
@@ -297,7 +384,7 @@ as the hourly feed reaches), not the full listing history.
 
 ---
 
-## 8. If you get HTTP 429
+## 9. If you get HTTP 429
 
 Yahoo throttles cookieless clients **by IP**, and once tripped it stays tripped
 for a while — every server-side request returns `429 Too Many Requests`:
@@ -347,7 +434,7 @@ build.
 
 ---
 
-## 9. Retriever reference
+## 10. Retriever reference
 
 ```bash
 python3 retriever/fetch_etfs.py [options]
@@ -385,7 +472,7 @@ and listed at the end of the run, so over-listing is harmless.
 
 ---
 
-## 10. Deploying free
+## 11. Deploying free
 
 The site is `web/` — static files, no build step. All three of these are free
 forever at this size (~2.6 MB).
@@ -411,7 +498,7 @@ falls back to a normal browser download.
 
 ---
 
-## 11. Using the dashboard
+## 12. Using the dashboard
 
 - **Market tabs** switch between United States and Türkiye. The list is
   filterable by ticker or name, narrowable by sector, and sortable by ticker,
@@ -439,51 +526,6 @@ falls back to a normal browser download.
 
   CSV is available alongside it (UTF-8 BOM, so Excel opens Turkish characters
   correctly).
-
----
-
-## 12. Project layout
-
-```
-retriever/
-  universe.py          ETF universe for both markets, with sector tags
-  fetch_etfs.py        the retriever — resumable, multi-pass, stdlib only
-  resample.py          OHLCV aggregation + price rounding / payload compaction
-  receiver.py          local drop box for the browser fallback
-  pull.html            browser-side collector served at /pull
-  build_from_raw.py    turns a browser capture into the normal data files
-  run_sample.sh        a handful of funds per market
-  run_all.sh           the full universe, staged 1d then 1h
-control_plane/         local FastAPI control plane (health + sync)
-  main.py              routes, probes, background job runner
-  requirements.txt     fastapi + uvicorn
-api/                   Vercel serverless functions (deployed control plane)
-  ping.mjs             liveness + which mode this plane is
-  sync.mjs             dispatch the GitHub Actions run
-  sync-status.mjs      run progress, normalised to the local job shape
-  sync-state.mjs       newest stored bar, read from the published manifest
-.github/workflows/
-  sync.yml             the retriever job that actually refreshes prices
-control_plane/         local FastAPI control plane (health + sync)
-  main.py              routes, probes, background job runner
-  requirements.txt     fastapi + uvicorn
-api/                   Vercel serverless functions (deployed control plane)
-  ping.mjs             liveness + which mode this plane is
-  sync.mjs             dispatch the GitHub Actions run
-  sync-status.mjs      run progress, normalised to the local job shape
-  sync-state.mjs       newest stored bar, read from the published manifest
-.github/workflows/
-  sync.yml             the retriever job that actually refreshes prices
-web/                   the deployable site
-  index.html           markup + design tokens (light and dark)
-  app.js               chart, resampling, statistics, export
-  data/manifest.json   index + headline stats for both markets
-  data/us/*.json       one file per fund
-  data/tr/*.json
-artifact/              the same page rebuilt for Claude Artifacts
-build_artifact.py      derives artifact/ from web/
-vercel.json            static config — output directory web/
-```
 
 ---
 

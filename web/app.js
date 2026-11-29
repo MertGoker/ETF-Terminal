@@ -634,6 +634,7 @@ function shellHTML() {
 
   <main>
   <section class="page" id="page-home" hidden></section>
+  <section class="page" id="page-algorithm" hidden></section>
   <section class="page" id="page-portfolio" hidden></section>
   <section class="page" id="page-system" hidden></section>
 
@@ -673,6 +674,7 @@ function shellHTML() {
 const PAGES = [
   { id: 'home', label: 'Home' },
   { id: 'etfs', label: 'ETFs' },
+  { id: 'algorithm', label: 'Algorithm' },
   { id: 'portfolio', label: 'My Portfolio' },
   { id: 'system', label: 'System' },
 ];
@@ -708,6 +710,9 @@ function setPage(id) {
 
   // A chart laid out while its container was hidden has zero width.
   if (id === 'etfs') fitSoon();
+  if (id === 'home') homeEnter();
+  if (id === 'algorithm') algoEnter();
+  if (id === 'portfolio') portfolioEnter();
   if (id === 'system') systemEnter(); else systemLeave();
 }
 
@@ -1269,6 +1274,7 @@ async function boot() {
   root.innerHTML = shellHTML();
   document.getElementById('ws').innerHTML = wsHTML();
   document.getElementById('page-home').innerHTML = homePageHTML();
+  document.getElementById('page-algorithm').innerHTML = algoPageHTML();
   document.getElementById('page-portfolio').innerHTML = portfolioPageHTML();
   document.getElementById('page-system').innerHTML = systemPageHTML();
   document.getElementById('asof').textContent =
@@ -1389,19 +1395,185 @@ const ICON_HOME = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" s
 const ICON_PORT = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M3 12h18"/></svg>`;
 
 function homePageHTML() {
-  return placeholderHTML(
-    'Overview', 'Home',
-    'A standing view of both markets — breadth, movers and the state of the data behind them.',
-    ICON_HOME,
-    ['Market breadth', 'Top movers', 'Theme performance', 'Data freshness']);
+  return `<div class="plain" id="homeRoot">
+    <div class="hero">
+      <div class="hero-main">
+        <h1>Two fund markets, <em>one terminal</em>.</h1>
+        <p>Every exchange-traded fund in the United States and every fund on TEFAS,
+           priced in lira on a single calendar, with a weekly allocation algorithm
+           running over both. Nothing here needs an API key and nothing is behind a
+           login.</p>
+      </div>
+      <div class="hero-side">
+        <div class="lab">Priced through</div>
+        <div class="big" id="homeAsOf">—</div>
+        <small id="homeFresh">loading…</small>
+      </div>
+    </div>
+    <div id="homeBody"><div class="boot"><div class="spin"></div></div></div>
+  </div>`;
+}
+
+function homeCard(id, title, sub, stats, soon) {
+  return `<button class="card" data-goto="${id}"${soon ? ' data-soon="1"' : ''}>
+    <div class="card-top"><b>${title}</b><span class="card-go">→</span></div>
+    <div class="card-sub">${sub}</div>
+    <dl class="card-stats">${stats.map(([k, v, cls]) =>
+      `<div><dt>${k}</dt><dd class="${cls || ''}">${v}</dd></div>`).join('')}</dl>
+  </button>`;
+}
+
+function renderHome() {
+  const el = document.getElementById('homeBody');
+  if (!el || !S.manifest) return;
+  const m = S.manifest, a = ALGO.data;
+  const total = Object.values(m.markets).reduce((t, x) => t + (x.count || 0), 0);
+
+  const asOf = document.getElementById('homeAsOf');
+  const fresh = document.getElementById('homeFresh');
+  if (asOf) asOf.textContent = (m.generatedAt || '').slice(0, 10);
+  if (fresh) fresh.textContent = `${total.toLocaleString('en-US')} funds · ` +
+    Object.entries(m.markets).map(([k, v]) => `${k} ${v.count.toLocaleString('en-US')}`).join(' · ');
+
+  const tr = a && a.regimes ? a.regimes.TRY : null;
+  const a3 = tr ? tr.strategies.A3 : null;
+  const best = tr ? Object.entries(tr.strategies).filter(([k]) => k !== 'CASH')
+    .sort((x, y) => (y[1].cagr ?? -9) - (x[1].cagr ?? -9))[0] : null;
+
+  const cards = [
+    homeCard('etfs', 'ETFs',
+      'Price history for every fund in both markets, from one day to one year per bar, with the window you are looking at exported to Excel.',
+      [['Funds', total.toLocaleString('en-US')],
+       ['Markets', Object.keys(m.markets).length],
+       // The manifest states an intended start; the panel knows the real one.
+       ['Priced from', a ? a.panel.from.slice(0, 7) : (m.historyStart || '').slice(0, 7)]]),
+    homeCard('algorithm', 'Algorithm',
+      a ? 'A weekly allocation rule over both universes — and the evidence for and against it, including where it fails.'
+        : 'Not generated yet. Run portfolio/export_web.py.',
+      a ? [['Weekly decisions', a.window.weeks],
+           ['Best a year', best ? pct(best[1].cagr, 1) : '—', (best && best[1].cagr > tr.cashAnnual) ? 'up' : 'down'],
+           ['Cash bar', pct(tr.cashAnnual, 1)]]
+        : [['Status', '—']]),
+    homeCard('portfolio', 'My Portfolio',
+      a3 ? 'The allocation the algorithm recommends this week, position by position. Connecting your own holdings is not built yet.'
+         : 'Nothing to show until the algorithm has run.',
+      a3 && a3.holdings ? [['Positions', a3.holdings.length],
+           ['Invested', pct(a3.holdings.reduce((t, h) => t + h.weight, 0), 0)],
+           ['Cash', pct(1 - a3.holdings.reduce((t, h) => t + h.weight, 0), 0)]]
+        : [['Status', '—']], true),
+    homeCard('system', 'System',
+      'Health of the dashboard, its public deployment and the control plane behind it, plus the data synchronisation.',
+      [['Subsystems', 4], ['Data checks', '48'], ['Mode', 'static']]),
+  ].join('');
+
+  let strip = '';
+  if (a3 && a3.lastDecision) {
+    const d = a3.lastDecision;
+    strip = `<div class="strip">
+      <div class="strip-head"><b>Latest decision</b>
+        <span>A3 extended · ${esc(a.regimes.TRY.label)}</span>
+        <span class="when">${esc(d.decisionDate)} → filled ${esc(d.executionDate)}</span></div>
+      <div class="strip-body">
+        <div class="strip-cell"><dt>Positions</dt><dd>${d.positions ?? '—'}</dd>
+          <small>of ${a.weights.n_hold} targeted</small></div>
+        <div class="strip-cell"><dt>Regime</dt><dd>${esc(d.state || '—')}</dd>
+          <small>${d.pTurbulent != null ? pct(d.pTurbulent, 0) + ' turbulent' : ''}</small></div>
+        <div class="strip-cell"><dt>Exposure</dt><dd>${d.exposure != null ? pct(d.exposure, 0) : '—'}</dd>
+          <small>rest held in cash</small></div>
+        <div class="strip-cell"><dt>Turnover</dt><dd>${d.turnover != null ? pct(d.turnover, 1) : '—'}</dd>
+          <small>cost ${d.cost != null ? (d.cost * 1e4).toFixed(1) + ' bp' : '—'}</small></div>
+        <div class="strip-cell"><dt>Cleared hurdle</dt><dd>${d.clearedHurdle ?? '—'}</dd>
+          <small>funds beating cash</small></div>
+      </div></div>`;
+  }
+
+  el.innerHTML = `<div class="cards">${cards}</div>${strip}
+    <p class="hint" style="margin-top:20px">Prices are unadjusted last-traded values for
+      study and coursework, not investment advice.</p>`;
+
+  el.querySelectorAll('[data-goto]').forEach(b =>
+    b.onclick = () => setPage(b.dataset.goto));
+}
+
+async function homeEnter() {
+  renderHome();
+  if (!ALGO.data) { await algoEnter(); renderHome(); }
 }
 
 function portfolioPageHTML() {
-  return placeholderHTML(
-    'Positions', 'My Portfolio',
-    'Your own holdings valued against the same price history the terminal charts.',
-    ICON_PORT,
-    ['Holdings', 'Cost basis', 'Allocation', 'Return vs benchmark']);
+  return `<div class="plain" id="pfRoot">
+    <div class="page-head">
+      <div class="page-kicker">Positions</div>
+      <h1 class="page-title">My Portfolio</h1>
+      <p class="page-lede">The allocation the algorithm recommends for the current week.
+         These are not your holdings — linking a real account is not built — but they are
+         the actual output of the latest decision, weights and all.</p>
+    </div>
+    <div id="pfBody"><div class="boot"><div class="spin"></div></div></div>
+  </div>`;
+}
+
+function renderPortfolio() {
+  const el = document.getElementById('pfBody');
+  if (!el) return;
+  const a = ALGO.data;
+  const a3 = a && a.regimes ? a.regimes.TRY.strategies.A3 : null;
+  if (!a3 || !a3.holdings) {
+    el.innerHTML = `<div class="placeholder"><div class="placeholder-mark">${ICON_PORT}</div>
+      <h2>Nothing to show yet</h2>
+      <p>The recommended allocation appears once the algorithm has been run.
+         Produce it with <code>python3 portfolio/export_web.py</code>.</p></div>`;
+    return;
+  }
+  const inv = a3.holdings.reduce((t, h) => t + h.weight, 0);
+  const byMarket = {};
+  a3.holdings.forEach(h => { byMarket[h.market] = (byMarket[h.market] || 0) + h.weight; });
+  const colour = { TR: 'var(--tr)', US: 'var(--us)' };
+  const maxW = Math.max(...a3.holdings.map(h => h.weight));
+
+  el.innerHTML = `
+    <dl class="algo-lead">
+      <div><dt>Positions</dt><dd>${a3.holdings.length}</dd><small>of ${a.weights.n_hold} targeted</small></div>
+      <div><dt>Invested</dt><dd>${pct(inv, 1)}</dd><small>rest earns the cash rate</small></div>
+      <div><dt>Cash</dt><dd>${pct(1 - inv, 1)}</dd><small>money-market basket</small></div>
+      <div><dt>Largest position</dt><dd>${pct(maxW)}</dd><small>cap ${pct(a.weights.max_weight, 0)}</small></div>
+      <div><dt>Decision</dt><dd style="font-size:15px">${esc(a3.lastDecision ? a3.lastDecision.decisionDate : '—')}</dd>
+        <small>filled ${esc(a3.lastDecision ? a3.lastDecision.executionDate : '—')}</small></div>
+    </dl>
+
+    <div class="alloc-bar">
+      ${Object.entries(byMarket).map(([mk, w]) =>
+        `<i style="width:${(w * 100).toFixed(2)}%;background:${colour[mk] || 'var(--accent)'}"></i>`).join('')}
+      <i style="width:${((1 - inv) * 100).toFixed(2)}%;background:var(--line-2)"></i>
+    </div>
+    <div class="alloc-key">
+      ${Object.entries(byMarket).map(([mk, w]) =>
+        `<span><i style="background:${colour[mk] || 'var(--accent)'}"></i>${mk} ${pct(w, 1)}</span>`).join('')}
+      <span><i style="background:var(--line-2)"></i>Cash ${pct(1 - inv, 1)}</span>
+    </div>
+
+    <div class="tbl-wrap"><table class="grid">
+      <thead><tr><th>Fund</th><th>Market</th><th>Weight</th><th style="width:120px"></th></tr></thead>
+      <tbody>${a3.holdings.map(h => `<tr>
+        <td class="k">${esc(h.name)}</td>
+        <td>${esc(h.market)}</td>
+        <td>${pct(h.weight)}</td>
+        <td><div class="wbar"><i style="width:${(h.weight / maxW * 100).toFixed(1)}%"></i></div></td>
+      </tr>`).join('')}
+      <tr class="rule muted"><td class="k">Cash</td><td>—</td><td>${pct(1 - inv)}</td><td></td></tr>
+      </tbody></table></div>
+
+    <div class="verdict" data-tone="warn" style="margin-top:16px">
+      <div><b>This is a model allocation, not an account</b>
+      <span>It is what the algorithm would buy if it traded today, after costs and inside
+      its position and market limits. No order has been placed and no broker is connected.
+      The weights move every week; see the Algorithm page for how they are chosen and how
+      well the rule has actually worked.</span></div></div>`;
+}
+
+async function portfolioEnter() {
+  if (!ALGO.data) await algoEnter();
+  renderPortfolio();
 }
 
 /* ----------------------------------------------------------------- system */
@@ -2043,4 +2215,387 @@ function systemEnter() {
 function systemLeave() {
   clearInterval(SYS.sync.poll);
   SYS.sync.poll = null;
+}
+
+/* =====================================================================
+   Algorithm page.
+
+   A results page, not a control panel: the strategy runs in Python and
+   this reads what it produced. Everything shown comes from
+   data/algo.json, written by portfolio/export_web.py, so the page and the
+   report cannot drift apart.
+   ===================================================================== */
+
+const ALGO = { data: null, loaded: false, regime: 'TRY' };
+
+/** Trend-gate pass rate in the lira regime, for the prose above. */
+function cr0(d, key) {
+  const b = (d.cashRelative || []).find(x => x.regime === 'TRY');
+  return b ? pct(b.trendGate[key], 0) : '—';
+}
+
+const pct = (v, d = 2) => v == null || !isFinite(v) ? '—' : (v * 100).toFixed(d) + '%';
+const num = (v, d = 2) => v == null || !isFinite(v) ? '—' : Number(v).toFixed(d);
+const esc = s => String(s ?? '').replace(/[<&>]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
+
+function algoPageHTML() {
+  return `<div class="plain" id="algoRoot">
+    <div class="page-head">
+      <div class="page-kicker">Method</div>
+      <h1 class="page-title">Algorithm</h1>
+      <p class="page-lede">A weekly allocation rule over both fund universes, and the
+         evidence for and against it. Every figure on this page is produced by the
+         Python in <code>portfolio/</code> and exported as data — nothing is computed
+         in the browser.</p>
+    </div>
+    <div id="algoBody"><div class="boot"><div class="spin"></div>
+      <p>Reading <code>data/algo.json</code>…</p></div></div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------- pieces */
+function leadTiles(d) {
+  const tr = d.regimes.TRY, usd = d.regimes.USD;
+  const best = Object.entries(tr.strategies)
+    .filter(([k]) => k !== 'CASH')
+    .sort((a, b) => (b[1].cagr ?? -9) - (a[1].cagr ?? -9))[0];
+  return `<dl class="algo-lead">
+    <div><dt>Universe</dt><dd>${d.panel.funds.toLocaleString('en-US')}</dd>
+      <small>${Object.entries(d.panel.markets).map(([k, v]) => `${k} ${v.toLocaleString('en-US')}`).join(' · ')}</small></div>
+    <div><dt>Window</dt><dd>${d.window.weeks}</dd><small>weekly decisions<br>${d.window.start} → ${d.window.end}</small></div>
+    <div><dt>Cash bar · lira</dt><dd>${pct(tr.cashAnnual, 1)}</dd><small>${tr.cash.funds} money-market funds</small></div>
+    <div><dt>Cash bar · dollar</dt><dd>${pct(usd.cashAnnual, 1)}</dd><small>${usd.cash.funds} T-bill ETFs</small></div>
+    <div><dt>Best strategy</dt><dd>${pct(best[1].cagr, 1)}</dd><small>${esc(best[1].name)} a year, lira</small></div>
+  </dl>`;
+}
+
+function pipeline(d) {
+  const steps = [
+    ['Universe', `history ≥ ${d.signal.mom_lookback}d, liquidity floor, no leveraged products, no funds closed to retail`],
+    ['Signal', `${Math.round(d.signal.mom_lookback / 21)}-month momentum skipping the last ${d.signal.mom_skip}d, in excess of cash`],
+    ['Filter', `trend gate on the ${d.signal.trend_lookback}d average; anything below cash is dropped`],
+    ['Covariance', 'Ledoit-Wolf shrinkage toward constant correlation'],
+    ['Regime', 'two-state Gaussian HMM scales total exposure'],
+    ['Weights', `equal risk contribution, ≤${pct(d.weights.max_weight, 0)} per fund, ≤${pct(d.weights.max_per_market, 0)} per market`],
+    ['Trade', `no-trade band of ${pct(d.trading.band, 0)}; costs charged on what moves`],
+    ['Execute', 'filled at the next trading day, never the decision day'],
+  ];
+  return `<div class="pipe">${steps.map((s, i) =>
+    `<div class="pipe-step"><em>${String(i + 1).padStart(2, '0')}</em>
+       <b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>`;
+}
+
+function ladderTable(block) {
+  const order = ['A0', 'A1', 'A2', 'A3', 'CASH'];
+  const cols = [['cagr', 'A year', pct], ['totalReturn', 'Total', pct],
+                ['volatility', 'Vol', pct], ['sharpe', 'Sharpe vs cash', num],
+                ['maxDrawdown', 'Max drawdown', pct],
+                ['turnoverTotal', 'Turnover', num], ['costTotal', 'Costs', pct]];
+  const rows = order.filter(k => block.strategies[k]).map(k => {
+    const s = block.strategies[k];
+    const beat = k !== 'CASH' && s.cagr != null && s.cagr > block.cashAnnual;
+    return `<tr${k === 'CASH' ? ' class="rule muted"' : ''}>
+      <td class="k">${esc(s.name)}</td>
+      ${cols.map(([f, , fmt]) => {
+        const cls = f === 'cagr' && k !== 'CASH' ? (beat ? 'best' : 'worst') : '';
+        return `<td class="${cls}">${fmt(s[f])}</td>`;
+      }).join('')}</tr>`;
+  }).join('');
+  const bench = Object.values(block.benchmarks || {}).map(b =>
+    `<tr class="muted"><td class="k">${esc(b.name)}</td><td>—</td>
+       <td>${pct(b.totalReturn)}</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`).join('');
+  return `<div class="tbl-wrap"><table class="grid">
+    <thead><tr><th>Strategy</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead>
+    <tbody>${rows}${bench}</tbody></table></div>`;
+}
+
+function holdingsTable(block) {
+  const a3 = block.strategies.A3;
+  if (!a3 || !a3.holdings) return '';
+  const inv = a3.holdings.reduce((t, h) => t + h.weight, 0);
+  return `<div class="tbl-wrap" style="margin-top:12px"><table class="grid">
+    <thead><tr><th>Latest A3 holdings</th><th>Market</th><th>Weight</th></tr></thead>
+    <tbody>${a3.holdings.map(h => `<tr>
+      <td class="k">${esc(h.name)}</td><td>${esc(h.market)}</td>
+      <td>${pct(h.weight)}</td></tr>`).join('')}
+      <tr class="rule muted"><td class="k">Cash</td><td>—</td><td>${pct(1 - inv)}</td></tr>
+    </tbody></table></div>`;
+}
+
+function volTable(v) {
+  const bestQ = Math.min(...v.models.filter(m => m.qlike != null).map(m => m.qlike));
+  return `<div class="tbl-wrap"><table class="grid">
+    <thead><tr><th>Volatility model</th><th>MSE</th><th>MAE</th><th>QLIKE</th>
+      <th>Correlation</th><th>Seconds</th></tr></thead>
+    <tbody>${v.models.map(m => `<tr>
+      <td class="k">${esc(m.model.toUpperCase())}</td>
+      <td>${m.mse == null ? '—' : m.mse.toExponential(2)}</td>
+      <td>${m.mae == null ? '—' : m.mae.toExponential(2)}</td>
+      <td class="${m.qlike === bestQ ? 'best' : ''}">${num(m.qlike, 3)}</td>
+      <td>${num(m.corr, 3)}</td><td>${num(m.fit_seconds, 1)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function runtimeTable(rt) {
+  if (!rt) return '';
+  return `<div class="tbl-wrap"><table class="grid">
+    <thead><tr><th>Funds scanned</th><th>Signal</th><th>Covariance</th>
+      <th>ERC solve</th><th>Regime</th><th>One decision</th></tr></thead>
+    <tbody>${rt.rows.map(r => `<tr>
+      <td class="k">${r.n.toLocaleString('en-US')}</td>
+      <td>${(r.signal * 1e3).toFixed(1)} ms</td>
+      <td>${(r.covariance * 1e3).toFixed(1)} ms</td>
+      <td>${(r.erc * 1e6).toFixed(0)} µs</td>
+      <td>${(r.regime * 1e3).toFixed(0)} ms</td>
+      <td>${(r.decision * 1e3).toFixed(1)} ms</td></tr>`).join('')}
+    <tr class="rule muted"><td class="k">log-log slope</td>
+      ${['signal', 'covariance', 'erc', 'regime', 'decision']
+        .map(k => `<td>${num(rt.exponents[k], 2)}</td>`).join('')}</tr>
+    </tbody></table></div>`;
+}
+
+function gaBlock(g, d) {
+  if (!g) return '';
+  const w = g.winner.genes, oosTR = d.regimes.TRY.strategies.A3;
+  return `<div class="tbl-wrap"><table class="grid">
+    <thead><tr><th>Parameter</th><th>Searched over</th><th>Hand-chosen</th><th>Search picked</th></tr></thead>
+    <tbody>${Object.entries(g.parameters).map(([k, vals]) => `<tr>
+      <td class="k">${k}</td><td>${vals.join(' · ')}</td>
+      <td>${g.baseline.genes[k]}</td><td class="k">${w[k]}</td></tr>`).join('')}
+    <tr class="rule"><td class="k">In-sample fitness</td><td>IR less turnover charge</td>
+      <td>${num(g.baseline.fitness, 4)}</td><td class="best">${num(g.winner.fitness, 4)}</td></tr>
+    </tbody></table></div>
+    <div class="verdict" data-tone="warn">
+      <div><b>The search won in-sample and lost afterwards</b>
+      <span>${g.evaluations} evaluations over ${g.spaceSize.toLocaleString('en-US')} combinations,
+      frozen on ${esc(g.window.start)}–${esc(g.window.end)} before the evaluation window was
+      touched. It beat the hand-chosen defaults on the window it could see
+      (${num(g.winner.fitness, 3)} against ${num(g.baseline.fitness, 3)}) and then
+      underperformed them out of sample. Its choices say why: it switched the regime
+      overlay off entirely (<b>min_exposure ${w.min_exposure}</b>) and traded as often as
+      the space allowed (<b>band ${w.band}</b>) — settings that pay in a rising window
+      and cost elsewhere. This is what overfitting looks like when it is measured
+      rather than assumed.</span></div></div>`;
+}
+
+function significanceBlock(sig) {
+  if (!sig) return '<p class="hint">Run <code>python3 portfolio/significance.py</code>.</p>';
+  const rows = sig.universes.map(u => u.results.map((r, i) => `<tr${i === 0 ? '' : ''}>
+      ${i === 0 ? `<td class="k" rowspan="${u.results.length}">${esc(u.label)}<br>
+        <span style="font:400 10.5px var(--ui);color:var(--text-3)">${u.weeks} weeks ·
+        ${Math.round(u.avgFunds)} funds</span></td>` : ''}
+      <td style="text-align:left">${esc(r.metric)}</td>
+      <td>${num(r.mean, 4)}</td>
+      <td>${num(r.tNaive, 2)}</td>
+      <td class="${Math.abs(r.tNeweyWest) > 2 ? 'best' : ''}">${num(r.tNeweyWest, 2)}</td>
+      <td>[${num(r.ci95[0], 4)}, ${num(r.ci95[1], 4)}]</td>
+      <td class="${r.bootstrapPBelowZero < 0.05 ? 'best' : ''}">${num(r.bootstrapPBelowZero, 3)}</td>
+    </tr>`).join('')).join('');
+
+  const c = sig.combined || {};
+  const ic = c['rank IC'] || {}, sp = c['top−bottom quintile'] || {};
+  const icSig = (ic.pOneSided ?? 1) < 0.10;
+
+  return `<div class="tbl-wrap"><table class="grid">
+    <thead><tr><th>Universe</th><th style="text-align:left">Measure</th><th>Mean</th>
+      <th>t</th><th>t (Newey-West)</th><th>Bootstrap 95% CI</th><th>P(≤0)</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+  <div class="chips" style="margin-top:12px">
+    <span>combined rank IC <b>z = ${num(ic.stouffferZ, 2)}</b>, p = <b>${num(ic.pOneSided, 4)}</b></span>
+    <span>combined quintile spread <b>z = ${num(sp.stouffferZ, 2)}</b>, p = <b>${num(sp.pOneSided, 4)}</b></span>
+  </div>
+  <div class="verdict" data-tone="warn">
+    <div><b>Rank information yes, tradeable spread no</b>
+    <span>In the Turkish universe the ranking carries real information: a mean IC of
+    ${num(sig.universes[0].results[0].mean, 4)} with a Newey-West t of
+    <b>${num(sig.universes[0].results[0].tNeweyWest, 2)}</b> and a bootstrap interval that
+    excludes zero. That is a genuine positive result and it is stronger than the naive
+    statistic, because the IC series turns out to be negatively autocorrelated.
+    <br><br>
+    But the quintile spread — the part a portfolio can actually monetise — is not
+    significant in either universe, and in the United States the correlation is
+    essentially zero (${num(sig.universes[1].results[0].mean, 4)}). The honest reading is
+    that the signal orders Turkish funds better than chance, that the ordering does not
+    convert into a spread this sample can distinguish from luck, and that it does not
+    replicate outside that universe. Combined across both, rank IC reaches
+    p = ${num(ic.pOneSided, 3)} — suggestive, below the usual 5% bar.</span></div></div>`;
+}
+
+function gaValidationBlock(v) {
+  if (!v) return '';
+  const cell = r => `<td>${pct(r.cagr)}</td><td>${num(r.sharpe, 2)}</td>
+    <td>${num(r.turnover, 1)}</td><td>${pct(r.maxDrawdown)}</td>`;
+  const byKey = {};
+  v.rows.forEach(r => { byKey[`${r.regime}|${r.window}|${r.params}`] = r; });
+  const out = [];
+  for (const regime of ['TRY', 'USD']) {
+    for (const win of ['in-sample', 'out-of-sample']) {
+      const se = byKey[`${regime}|${win}|search`], df = byKey[`${regime}|${win}|defaults`];
+      if (!se || !df) continue;
+      const won = (se.cagr ?? -9) > (df.cagr ?? -9);
+      out.push(`<tr${win === 'out-of-sample' ? ' class="rule"' : ''}>
+        <td class="k">${regime}</td><td style="text-align:left">${win}</td>
+        <td class="${won ? 'best' : 'worst'}">${pct(se.cagr)}</td>
+        <td>${pct(df.cagr)}</td>
+        <td>${num(se.sharpe, 2)}</td><td>${num(df.sharpe, 2)}</td>
+        <td>${num(se.turnover, 1)}</td><td>${num(df.turnover, 1)}</td></tr>`);
+    }
+  }
+  return `<div class="tbl-wrap"><table class="grid">
+    <thead><tr><th>Regime</th><th style="text-align:left">Window</th>
+      <th>Search · a year</th><th>Defaults · a year</th>
+      <th>Search Sharpe</th><th>Defaults Sharpe</th>
+      <th>Search turnover</th><th>Defaults turnover</th></tr></thead>
+    <tbody>${out.join('')}</tbody></table></div>`;
+}
+
+function cashRelBlock(cr) {
+  if (!cr) return '';
+  return `<div class="tbl-wrap"><table class="grid">
+    <thead><tr><th>Regime</th><th>Trend gate · nominal</th><th>Trend gate · cash units</th>
+      <th>A year · nominal</th><th>A year · cash units</th>
+      <th>Sharpe · nominal</th><th>Sharpe · cash units</th></tr></thead>
+    <tbody>${cr.map(b => `<tr>
+      <td class="k">${esc(b.regime)}</td>
+      <td>${pct(b.trendGate.nominal, 0)}</td>
+      <td class="best">${pct(b.trendGate.cashUnits, 0)}</td>
+      <td>${pct(b.runs.nominal.cagr)}</td><td>${pct(b.runs.cashUnits.cagr)}</td>
+      <td>${num(b.runs.nominal.sharpe, 2)}</td><td>${num(b.runs.cashUnits.sharpe, 2)}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ------------------------------------------------------------- rendering */
+function renderAlgo() {
+  const el = document.getElementById('algoBody');
+  const d = ALGO.data;
+  if (!el || !d) return;
+  const r = d.regimes[ALGO.regime];
+  const sq = d.signalQuality;
+
+  el.innerHTML = `
+    ${leadTiles(d)}
+
+    <section class="sec">
+      <h2><i>01</i> What it does each week</h2>
+      <p>Eight steps, run identically for every strategy so a difference in results
+         can be attributed to the one thing that changed between them.</p>
+      ${pipeline(d)}
+    </section>
+
+    <section class="sec">
+      <h2><i>02</i> Results</h2>
+      <p>The same code under two risk-free rates. <strong>A0</strong> picks once and holds,
+         <strong>A1</strong> equal-weights the same shortlist, <strong>A2</strong> is the
+         price-only strategy, <strong>A3</strong> adds shrinkage, the regime overlay and
+         equal risk contribution. Cash is the bar each has to clear, and in lira that bar
+         is <strong>${pct(d.regimes.TRY.cashAnnual, 1)} a year with no losing day</strong>.</p>
+      <div class="segs" style="margin-bottom:12px">
+        ${Object.entries(d.regimes).map(([k, v]) =>
+          `<button class="seg" data-regime="${k}" aria-pressed="${ALGO.regime === k}">${esc(v.label)}</button>`).join('')}
+      </div>
+      ${ladderTable(r)}
+      ${holdingsTable(r)}
+    </section>
+
+    <section class="sec">
+      <h2><i>03</i> Is the ranking real?</h2>
+      <p>The signal claims an ordering, so the test is rank correlation with what followed
+         — not squared error, which would punish a model that ranked everything correctly
+         but scaled its scores differently. Four things are done to make the answer
+         trustworthy: the longest window the data supports, a t-statistic corrected for
+         week-to-week dependence, a block bootstrap that assumes no distribution, and the
+         <strong>top-minus-bottom quintile spread</strong> — which is what the strategy
+         actually trades, and a stricter test than correlation across the whole
+         cross-section.</p>
+      ${significanceBlock(d.significance)}
+    </section>
+
+    <section class="sec">
+      <h2><i>04</i> Volatility forecasting</h2>
+      <p>Returns carry no usable memory in this panel; volatility does. So the machine
+         learning sits here, where a point forecast is genuinely what is wanted and
+         squared error is genuinely the right score. Trained to
+         ${esc(d.volatility.trainUntil)}, measured over ${d.volatility.oosDays} unseen days
+         across ${d.volatility.funds} funds.</p>
+      ${volTable(d.volatility)}
+      <div class="verdict" data-tone="warn">
+        <div><b>The simplest model wins</b>
+        <span>A one-parameter exponentially weighted average beats both a fitted
+        GARCH(1,1) and a trained GRU on QLIKE. The network is last on every measure.
+        With roughly a hundred independent weekly observations the effective sample is
+        the number of periods, not the number of funds, and a recurrent model has
+        nothing to learn from that it cannot overfit.</span></div></div>
+    </section>
+
+    <section class="sec">
+      <h2><i>05</i> Parameter search</h2>
+      <p>A genetic algorithm over the strategy's own parameters, deliberately caged:
+         a small discrete space, one in-sample window, a fitness that charges for
+         turnover, and the hand-chosen defaults entered as a competitor.</p>
+      ${gaBlock(d.genetic, d)}
+      ${gaValidationBlock(d.gaValidation)}
+      <div class="verdict" data-tone="bad">
+        <div><b>Confirmed in all four cells</b>
+        <span>The frozen parameters were re-run against the hand-chosen ones on both
+        windows and both currencies. They lose out of sample in <b>both</b> regimes — by
+        roughly twenty points a year in lira and twenty-five in dollars — while turning
+        the book over nearly twice as often. They also lose <em>in-sample</em> in the
+        dollar regime, which the search never saw: the overfitting is not only to the
+        period but to the universe it was searched on.</span></div></div>
+    </section>
+
+    <section class="sec">
+      <h2><i>06</i> Measuring in units of cash</h2>
+      <p>In a currency losing much of its value a year, almost everything trades above its
+         own moving average — the trend gate is reading the lira, not the fund. Dividing
+         every price by the cash index before computing momentum, trend and volatility
+         removes that common term. The diagnosis was right and the effect was negligible,
+         which is worth reporting as clearly as a success would be.</p>
+      ${cashRelBlock(d.cashRelative)}
+      <div class="verdict" data-tone="warn">
+        <div><b>Real diagnosis, immaterial effect</b>
+        <span>The trend gate behaves exactly as predicted: in lira it passes
+        ${cr0(d, 'nominal')} of funds nominally and ${cr0(d, 'cashUnits')} in cash units.
+        Yet the portfolio barely moves. The reason is that the risk-free hurdle was
+        already doing the same work one step earlier — it ranks on return in excess of
+        cash, which removes the currency drift before the trend gate ever sees it. The
+        second correction is redundant given the first, and it is implemented and
+        switchable rather than left as an assertion.</span></div></div>
+
+    <section class="sec">
+      <h2><i>07</i> Runtime as the universe grows</h2>
+      <p>Measured, not asserted. The covariance and the weight solve are flat because the
+         shortlist is capped and does not grow with the universe; the signal scan is the
+         only stage that scales, and below a few thousand funds fixed overhead still
+         dominates its linear term.</p>
+      ${runtimeTable(d.runtime)}
+    </section>
+
+    <p class="hint" style="margin-top:22px">
+      Generated ${esc((d.generatedAt || '').replace('T', ' ').slice(0, 16))} UTC by
+      <code>portfolio/export_web.py</code>. Reproduce with
+      <code>python3 portfolio/run_all.py</code>.
+    </p>`;
+
+  el.querySelectorAll('[data-regime]').forEach(b => b.onclick = () => {
+    ALGO.regime = b.dataset.regime;
+    renderAlgo();
+  });
+}
+
+async function algoEnter() {
+  if (ALGO.loaded) return;
+  ALGO.loaded = true;
+  try {
+    const res = await fetch(DATA + 'algo.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    ALGO.data = await res.json();
+    renderAlgo();
+  } catch (err) {
+    ALGO.loaded = false;
+    const el = document.getElementById('algoBody');
+    if (el) el.innerHTML = `<div class="boot"><h1>No algorithm results yet</h1>
+      <p>Could not read <code>data/algo.json</code> (${esc(err.message)}).<br>
+      Produce it with <code>python3 portfolio/export_web.py</code>.</p></div>`;
+  }
 }

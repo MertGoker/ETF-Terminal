@@ -45,8 +45,29 @@ import sys
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+# Imported at module level: `to_record` needs it too, and a function-local
+# import left it out of scope there, which failed the whole run only after
+# every fund had already been downloaded.
+from classify import classify_tr  # noqa: E402
+
 EXPORT_URL = "https://www.tefas.gov.tr/api/fund-returns/export"
 PRICE_URL = "https://www.tefas.gov.tr/api/funds/fonFiyatBilgiGetir"
+
+# `periyod` is not a free integer. The service accepts a fixed menu of
+# lookbacks and answers anything else with {"errorMessage": "Sistem Hatası!!",
+# "resultList": null} -- which reads exactly like a fund with no history, so
+# an unsupported value silently empties the whole run. Requests are snapped
+# up to the next supported value instead.
+SUPPORTED_PERIODS = (1, 3, 6, 12, 36, 60)
+
+
+def snap_period(months: int) -> int:
+    for p in SUPPORTED_PERIODS:
+        if months <= p:
+            return p
+    return SUPPORTED_PERIODS[-1]
 MAX_PERIOD_MONTHS = 60          # 120 is rejected by the service
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -89,7 +110,7 @@ def fetch_prices(code: str, months: int = MAX_PERIOD_MONTHS, timeout: int = 45,
     import time as _time
 
     payload = json.dumps({"fonKodu": code, "dil": "TR",
-                          "periyod": min(months, MAX_PERIOD_MONTHS)}).encode()
+                          "periyod": snap_period(months)}).encode()
     body = None
     last = None
     for attempt in range(tries):
@@ -108,6 +129,11 @@ def fetch_prices(code: str, months: int = MAX_PERIOD_MONTHS, timeout: int = 45,
     if body is None:
         raise RuntimeError(f"{type(last).__name__}: {last}")
 
+    # Distinguish "this fund has nothing" from "the service refused the
+    # request": the first is normal, the second must not be mistaken for it.
+    err = body.get("errorMessage")
+    if err:
+        raise RuntimeError(f"TEFAS refused the request: {err}")
     rows = body.get("resultList")
     if not rows:
         return []
@@ -238,6 +264,10 @@ def main():
                     help="do not retrieve prices, just write the fund list")
     ap.add_argument("--months", type=int, default=MAX_PERIOD_MONTHS,
                     help=f"lookback in months (service maximum {MAX_PERIOD_MONTHS})")
+    ap.add_argument("--refresh", action="store_true",
+                    help="re-retrieve funds that are already on disk, writing in "
+                         "place. Unlike --replace this deletes nothing, so a run "
+                         "that fails half way leaves the existing data intact")
     ap.add_argument("--replace", action="store_true",
                     help="clear web/data/tr first, so only TEFAS funds remain")
     args = ap.parse_args()
@@ -269,10 +299,11 @@ def main():
 
     if args.universe_only:
         return
-    write_prices(funds, args.data, args.months, args.replace, args.workers)
+    write_prices(funds, args.data, args.months, args.replace, args.workers,
+                 refresh=args.refresh)
 
 
-def write_prices(funds, data_dir, months, replace, workers=4):
+def write_prices(funds, data_dir, months, replace, workers=4, refresh=False):
     """Retrieve each fund's NAV history and write it where the dashboard looks."""
     from datetime import datetime, timezone
 
@@ -292,12 +323,19 @@ def write_prices(funds, data_dir, months, replace, workers=4):
     import concurrent.futures as _cf
     import time as _t
 
-    if not replace:
+    # Default behaviour is resume: only fetch what is missing, so an
+    # interrupted run can be restarted cheaply. --refresh re-fetches
+    # everything in place (nothing is deleted, so a failure costs nothing),
+    # and --replace rebuilds the directory from scratch.
+    if not replace and not refresh:
         before = len(funds)
         funds = [f for f in funds
                  if not os.path.exists(os.path.join(tr_dir, f["code"] + ".json"))]
         if before != len(funds):
             print(f"-> resuming: {before - len(funds)} already on disk, {len(funds)} to go")
+            print("   (pass --refresh to re-retrieve those too)")
+    elif refresh:
+        print(f"-> refreshing all {len(funds)} funds in place")
 
     written, skipped = {}, []
     lock = __import__("threading").Lock()
