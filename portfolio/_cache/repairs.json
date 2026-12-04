@@ -1,21 +1,21 @@
 [
  {
-  "symbol": "US:AOHY",
-  "date": "2026-09-28",
-  "kind": "redenomination",
-  "factor": 4.9815
- },
- {
-  "symbol": "US:CARY",
-  "date": "2026-09-28",
-  "kind": "redenomination",
-  "factor": 2.9938
- },
- {
   "symbol": "US:CRCD",
   "date": "2026-02-25",
   "kind": "redenomination",
   "factor": 0.289
+ },
+ {
+  "symbol": "US:DFEN",
+  "date": "2024-06-03",
+  "kind": "bad_print",
+  "factor": 0.3561
+ },
+ {
+  "symbol": "US:DFEN",
+  "date": "2024-06-04",
+  "kind": "redenomination",
+  "factor": 2.8446
  },
  {
   "symbol": "US:EOSU",
@@ -48,12 +48,6 @@
   "factor": 0.3876
  },
  {
-  "symbol": "US:MBS",
-  "date": "2026-09-28",
-  "kind": "redenomination",
-  "factor": 6.9587
- },
- {
   "symbol": "US:MRNX",
   "date": "2026-08-19",
   "kind": "redenomination",
@@ -82,6 +76,12 @@
   "date": "2026-09-09",
   "kind": "redenomination",
   "factor": 0.3059
+ },
+ {
+  "symbol": "US:PSIL",
+  "date": "2024-10-15",
+  "kind": "redenomination",
+  "factor": 1.9949
  },
  {
   "symbol": "US:QBTZ",
@@ -145,1477 +145,1519 @@
  },
  {
   "symbol": "TR:ABG",
-  "date": "2024-09-10",
+  "date": "2024-09-11",
   "kind": "redenomination",
   "factor": 2.7016
  },
  {
   "symbol": "TR:ABG",
-  "date": "2026-10-27",
+  "date": "2026-10-28",
   "kind": "redenomination",
   "factor": 0.0001
  },
  {
   "symbol": "TR:AC4",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0005
  },
  {
   "symbol": "TR:AC5",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0415
  },
  {
   "symbol": "TR:AC7",
-  "date": "2026-09-29",
+  "date": "2026-09-30",
   "kind": "redenomination",
   "factor": 0.3287
  },
  {
   "symbol": "TR:AC7",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0113
  },
  {
   "symbol": "TR:AC8",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.001
  },
  {
   "symbol": "TR:AJ1",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0503
  },
  {
   "symbol": "TR:AP4",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "kind": "redenomination",
   "factor": 0.0052
  },
  {
   "symbol": "TR:AP6",
-  "date": "2024-02-14",
+  "date": "2024-02-15",
   "kind": "redenomination",
   "factor": 4.4512
  },
  {
   "symbol": "TR:AP6",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0007
  },
  {
   "symbol": "TR:BAC",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "kind": "redenomination",
   "factor": 0.0423
  },
  {
   "symbol": "TR:BBN",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0025
  },
  {
   "symbol": "TR:BBO",
-  "date": "2026-09-08",
+  "date": "2026-09-09",
   "kind": "redenomination",
   "factor": 0.0897
  },
  {
   "symbol": "TR:BDI",
-  "date": "2026-06-25",
+  "date": "2026-06-26",
   "kind": "redenomination",
   "factor": 0.1361
  },
  {
   "symbol": "TR:BDI",
-  "date": "2026-06-28",
+  "date": "2026-06-29",
   "kind": "redenomination",
   "factor": 0.0809
  },
  {
   "symbol": "TR:BDI",
-  "date": "2026-10-04",
+  "date": "2026-10-05",
   "kind": "redenomination",
   "factor": 0.2857
  },
  {
   "symbol": "TR:BDO",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0011
  },
  {
   "symbol": "TR:BHH",
-  "date": "2026-06-25",
+  "date": "2026-06-26",
   "kind": "bad_print",
   "factor": 0.2442
  },
  {
   "symbol": "TR:BHH",
-  "date": "2026-06-28",
+  "date": "2026-06-29",
   "kind": "redenomination",
   "factor": 2.6451
  },
  {
   "symbol": "TR:BHH",
-  "date": "2026-10-14",
+  "date": "2026-10-15",
   "kind": "redenomination",
   "factor": 0.0871
  },
  {
   "symbol": "TR:BHH",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.1395
  },
  {
   "symbol": "TR:BHN",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0029
  },
  {
   "symbol": "TR:BHO",
-  "date": "2026-10-27",
+  "date": "2026-10-28",
   "kind": "redenomination",
   "factor": 5.1208
  },
  {
   "symbol": "TR:BI5",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.1107
  },
  {
   "symbol": "TR:BIK",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.001
  },
  {
   "symbol": "TR:BLA",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0008
  },
  {
   "symbol": "TR:BMU",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0111
  },
  {
   "symbol": "TR:BOH",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0059
  },
  {
   "symbol": "TR:BOS",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.02
  },
  {
   "symbol": "TR:BP5",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0759
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0737
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-10-20",
+  "date": "2026-10-21",
   "kind": "redenomination",
   "factor": 0.0375
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "kind": "redenomination",
   "factor": 2.9104
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-10-25",
+  "date": "2026-10-26",
   "kind": "redenomination",
   "factor": 0.0468
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-11-05",
+  "date": "2026-11-06",
   "kind": "bad_print",
   "factor": 0.2106
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-11-09",
+  "date": "2026-11-10",
   "kind": "redenomination",
   "factor": 4.6992
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-11-11",
+  "date": "2026-11-12",
   "kind": "bad_print",
   "factor": 0.3704
  },
  {
   "symbol": "TR:BPD",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "kind": "redenomination",
   "factor": 3.333
  },
  {
   "symbol": "TR:BPZ",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0009
  },
  {
   "symbol": "TR:BRB",
-  "date": "2026-09-30",
+  "date": "2026-10-01",
   "kind": "redenomination",
   "factor": 5.7131
  },
  {
   "symbol": "TR:BRB",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.1102
  },
  {
   "symbol": "TR:BRB",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0445
  },
  {
   "symbol": "TR:BRB",
-  "date": "2026-10-25",
+  "date": "2026-10-26",
   "kind": "redenomination",
   "factor": 0.0292
  },
  {
   "symbol": "TR:BRB",
-  "date": "2026-11-02",
+  "date": "2026-11-03",
   "kind": "bad_print",
   "factor": 2.7941
  },
  {
   "symbol": "TR:BRB",
-  "date": "2026-11-08",
+  "date": "2026-11-09",
   "kind": "bad_print",
   "factor": 0.3488
  },
  {
   "symbol": "TR:BRB",
-  "date": "2026-11-09",
+  "date": "2026-11-10",
   "kind": "redenomination",
   "factor": 5.0667
  },
  {
   "symbol": "TR:BRT",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0499
  },
  {
   "symbol": "TR:BSA",
-  "date": "2025-01-14",
+  "date": "2025-01-15",
   "kind": "redenomination",
   "factor": 0.3039
  },
  {
   "symbol": "TR:BSC",
-  "date": "2026-09-28",
+  "date": "2026-06-05",
+  "kind": "redenomination",
+  "factor": 0.501
+ },
+ {
+  "symbol": "TR:BSC",
+  "date": "2026-09-29",
   "kind": "redenomination",
   "factor": 0.0235
  },
  {
   "symbol": "TR:BSE",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0392
  },
  {
   "symbol": "TR:BSH",
-  "date": "2026-11-04",
+  "date": "2026-11-05",
   "kind": "redenomination",
   "factor": 0.298
  },
  {
   "symbol": "TR:BSN",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0028
  },
  {
   "symbol": "TR:BST",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0298
  },
  {
   "symbol": "TR:BUC",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.18
  },
  {
   "symbol": "TR:BYZ",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0117
  },
  {
   "symbol": "TR:CAH",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.05
  },
  {
   "symbol": "TR:CBD",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0026
  },
  {
   "symbol": "TR:CBO",
-  "date": "2025-06-25",
+  "date": "2025-06-26",
   "kind": "redenomination",
   "factor": 170.1665
  },
  {
   "symbol": "TR:CHY",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0086
  },
  {
   "symbol": "TR:CSH",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0018
  },
  {
   "symbol": "TR:DFI",
-  "date": "2026-09-23",
+  "date": "2026-09-24",
   "kind": "redenomination",
   "factor": 0.3088
  },
  {
   "symbol": "TR:DHI",
-  "date": "2024-08-07",
+  "date": "2024-08-08",
   "kind": "redenomination",
   "factor": 9.4961
  },
  {
   "symbol": "TR:DHI",
-  "date": "2025-11-26",
+  "date": "2025-11-27",
   "kind": "redenomination",
   "factor": 0.3499
  },
  {
   "symbol": "TR:DHI",
-  "date": "2025-11-27",
+  "date": "2025-11-28",
   "kind": "bad_print",
   "factor": 0.3419
  },
  {
   "symbol": "TR:DHI",
-  "date": "2025-12-01",
+  "date": "2025-12-02",
   "kind": "redenomination",
   "factor": 3.3018
  },
  {
   "symbol": "TR:DHI",
-  "date": "2026-10-18",
+  "date": "2026-06-23",
+  "kind": "redenomination",
+  "factor": 0.5006
+ },
+ {
+  "symbol": "TR:DHI",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0009
  },
  {
   "symbol": "TR:DHP",
-  "date": "2025-08-19",
+  "date": "2025-08-20",
   "kind": "redenomination",
   "factor": 2.9654
  },
  {
   "symbol": "TR:DLZ",
-  "date": "2025-11-26",
+  "date": "2025-11-27",
   "kind": "redenomination",
   "factor": 3.8728
  },
  {
   "symbol": "TR:DOH",
-  "date": "2026-09-23",
+  "date": "2026-09-24",
   "kind": "redenomination",
   "factor": 0.3727
  },
  {
   "symbol": "TR:DP1",
-  "date": "2024-05-19",
+  "date": "2024-05-20",
   "kind": "redenomination",
   "factor": 2.5903
  },
  {
   "symbol": "TR:DRH",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0038
  },
  {
   "symbol": "TR:DUC",
-  "date": "2026-02-05",
+  "date": "2026-02-06",
   "kind": "redenomination",
   "factor": 2.5336
  },
  {
   "symbol": "TR:DUC",
-  "date": "2026-09-17",
+  "date": "2026-09-18",
   "kind": "redenomination",
   "factor": 0.393
  },
  {
   "symbol": "TR:DUC",
-  "date": "2026-09-20",
+  "date": "2026-09-21",
   "kind": "redenomination",
   "factor": 0.342
  },
  {
   "symbol": "TR:DUC",
-  "date": "2026-09-21",
+  "date": "2026-09-22",
   "kind": "redenomination",
   "factor": 0.04
  },
  {
   "symbol": "TR:DUH",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0404
  },
  {
   "symbol": "TR:FDE",
-  "date": "2025-08-21",
+  "date": "2025-08-22",
   "kind": "bad_print",
   "factor": 0.027
  },
  {
   "symbol": "TR:FDE",
-  "date": "2025-08-24",
+  "date": "2025-08-25",
   "kind": "redenomination",
   "factor": 40.8641
  },
  {
   "symbol": "TR:FDE",
-  "date": "2026-10-04",
+  "date": "2026-10-05",
   "kind": "redenomination",
   "factor": 0.0204
  },
  {
   "symbol": "TR:FDY",
-  "date": "2025-02-09",
+  "date": "2025-02-10",
   "kind": "redenomination",
   "factor": 0.0275
  },
  {
   "symbol": "TR:FDY",
-  "date": "2025-02-13",
+  "date": "2025-02-14",
   "kind": "redenomination",
   "factor": 36.0448
  },
  {
   "symbol": "TR:FDY",
-  "date": "2026-08-06",
+  "date": "2026-08-07",
   "kind": "redenomination",
   "factor": 0.0219
  },
  {
   "symbol": "TR:FKH",
-  "date": "2025-01-01",
+  "date": "2025-01-02",
   "kind": "bad_print",
   "factor": 0.029
  },
  {
   "symbol": "TR:FKH",
-  "date": "2025-03-24",
+  "date": "2025-03-25",
   "kind": "redenomination",
   "factor": 37.8609
  },
  {
   "symbol": "TR:FKH",
-  "date": "2026-08-06",
+  "date": "2026-08-07",
   "kind": "redenomination",
   "factor": 0.2097
  },
  {
   "symbol": "TR:FKM",
-  "date": "2025-01-01",
+  "date": "2025-01-02",
   "kind": "redenomination",
   "factor": 0.029
  },
  {
   "symbol": "TR:FKV",
-  "date": "2025-04-02",
+  "date": "2025-04-03",
   "kind": "bad_print",
   "factor": 0.0543
  },
  {
   "symbol": "TR:FKV",
-  "date": "2025-05-25",
+  "date": "2025-05-26",
   "kind": "redenomination",
   "factor": 19.4186
  },
  {
   "symbol": "TR:FNT",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0171
  },
  {
   "symbol": "TR:FR1",
-  "date": "2026-11-11",
+  "date": "2026-11-12",
   "kind": "redenomination",
   "factor": 0.1418
  },
  {
   "symbol": "TR:FTM",
-  "date": "2026-08-02",
+  "date": "2026-08-03",
   "kind": "bad_print",
   "factor": 0.0002
  },
  {
   "symbol": "TR:FTM",
-  "date": "2026-09-15",
+  "date": "2026-09-16",
   "kind": "redenomination",
   "factor": 4855.36
  },
  {
   "symbol": "TR:GAN",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 31.6499
  },
  {
   "symbol": "TR:GCD",
-  "date": "2026-11-11",
+  "date": "2026-11-12",
   "kind": "redenomination",
   "factor": 0.001
  },
  {
   "symbol": "TR:GEI",
-  "date": "2026-09-28",
+  "date": "2026-09-29",
   "kind": "bad_print",
   "factor": 0.2566
  },
  {
   "symbol": "TR:GEI",
-  "date": "2026-09-29",
+  "date": "2026-09-30",
   "kind": "redenomination",
   "factor": 0.0047
  },
  {
   "symbol": "TR:GEI",
-  "date": "2026-10-04",
+  "date": "2026-10-05",
   "kind": "redenomination",
   "factor": 900.9009
  },
  {
   "symbol": "TR:GLM",
-  "date": "2024-01-08",
+  "date": "2024-01-09",
   "kind": "redenomination",
   "factor": 0.0633
  },
  {
   "symbol": "TR:GLM",
-  "date": "2024-05-30",
+  "date": "2024-05-31",
   "kind": "redenomination",
   "factor": 3.5125
  },
  {
   "symbol": "TR:GLM",
-  "date": "2024-11-07",
+  "date": "2024-11-08",
   "kind": "redenomination",
   "factor": 34.5268
  },
  {
   "symbol": "TR:GMO",
-  "date": "2025-07-01",
+  "date": "2025-07-02",
   "kind": "redenomination",
   "factor": 3.4228
  },
  {
   "symbol": "TR:HAR",
-  "date": "2026-11-26",
+  "date": "2026-11-27",
   "kind": "redenomination",
   "factor": 0.0068
  },
  {
   "symbol": "TR:HAT",
-  "date": "2026-10-20",
+  "date": "2026-10-21",
   "kind": "redenomination",
   "factor": 0.09
  },
  {
   "symbol": "TR:HBJ",
-  "date": "2026-02-16",
+  "date": "2026-02-17",
   "kind": "redenomination",
   "factor": 2.5259
  },
  {
   "symbol": "TR:HBJ",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 3.4136
  },
  {
   "symbol": "TR:HBV",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0009
  },
  {
   "symbol": "TR:HDA",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0944
  },
  {
   "symbol": "TR:HDH",
-  "date": "2026-11-25",
+  "date": "2026-11-26",
   "kind": "redenomination",
   "factor": 0.009
  },
  {
   "symbol": "TR:HDK",
-  "date": "2026-10-20",
+  "date": "2026-10-21",
   "kind": "redenomination",
   "factor": 0.0185
  },
  {
   "symbol": "TR:HEH",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "kind": "redenomination",
   "factor": 0.0
  },
  {
   "symbol": "TR:HFI",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0424
  },
  {
   "symbol": "TR:HGH",
-  "date": "2026-10-20",
+  "date": "2026-10-21",
   "kind": "redenomination",
   "factor": 0.1381
  },
  {
   "symbol": "TR:HGJ",
-  "date": "2026-09-29",
+  "date": "2026-09-30",
   "kind": "redenomination",
   "factor": 0.2493
  },
  {
   "symbol": "TR:HGJ",
-  "date": "2026-11-25",
+  "date": "2026-11-26",
   "kind": "redenomination",
   "factor": 0.0275
  },
  {
   "symbol": "TR:HIM",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "kind": "redenomination",
   "factor": 0.1046
  },
  {
   "symbol": "TR:HKM",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "kind": "redenomination",
   "factor": 0.0297
  },
  {
   "symbol": "TR:HKP",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0287
  },
  {
   "symbol": "TR:HLR",
-  "date": "2026-10-20",
+  "date": "2026-10-21",
   "kind": "redenomination",
   "factor": 0.0037
  },
  {
   "symbol": "TR:HMK",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "kind": "redenomination",
   "factor": 0.0111
  },
  {
   "symbol": "TR:HMV",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.3178
  },
  {
   "symbol": "TR:HMV",
-  "date": "2026-11-25",
+  "date": "2026-11-26",
   "kind": "redenomination",
   "factor": 0.009
  },
  {
   "symbol": "TR:HPF",
-  "date": "2026-09-29",
+  "date": "2026-09-30",
   "kind": "bad_print",
   "factor": 0.3287
  },
  {
   "symbol": "TR:HPF",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.1831
  },
  {
   "symbol": "TR:HPF",
-  "date": "2026-11-25",
+  "date": "2026-11-26",
   "kind": "redenomination",
   "factor": 0.044
  },
  {
   "symbol": "TR:HPH",
-  "date": "2026-10-25",
+  "date": "2026-10-26",
   "kind": "redenomination",
   "factor": 0.2729
  },
  {
   "symbol": "TR:HPI",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0402
  },
  {
   "symbol": "TR:HPL",
   "date": "2026-09-28",
+  "kind": "redenomination",
+  "factor": 1.9969
+ },
+ {
+  "symbol": "TR:HPL",
+  "date": "2026-09-29",
   "kind": "bad_print",
   "factor": 0.152
  },
  {
   "symbol": "TR:HPL",
-  "date": "2026-10-01",
+  "date": "2026-10-02",
   "kind": "redenomination",
   "factor": 3.4764
  },
  {
   "symbol": "TR:HPL",
-  "date": "2026-10-25",
+  "date": "2026-10-26",
   "kind": "redenomination",
   "factor": 0.0434
  },
  {
   "symbol": "TR:HPZ",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.1166
  },
  {
   "symbol": "TR:HUS",
-  "date": "2026-01-11",
+  "date": "2026-01-12",
   "kind": "redenomination",
   "factor": 0.0004
  },
  {
   "symbol": "TR:HUS",
-  "date": "2026-01-12",
+  "date": "2026-01-13",
   "kind": "redenomination",
   "factor": 16.3886
  },
  {
   "symbol": "TR:HUS",
-  "date": "2026-01-26",
+  "date": "2026-01-27",
   "kind": "bad_print",
   "factor": 0.2575
- },
- {
-  "symbol": "TR:HUS",
-  "date": "2026-01-28",
-  "kind": "redenomination",
-  "factor": 9.6472
  },
  {
   "symbol": "TR:HUS",
   "date": "2026-01-29",
   "kind": "redenomination",
+  "factor": 9.6472
+ },
+ {
+  "symbol": "TR:HUS",
+  "date": "2026-01-30",
+  "kind": "redenomination",
   "factor": 0.2222
  },
  {
   "symbol": "TR:HUS",
-  "date": "2026-11-18",
+  "date": "2026-11-19",
   "kind": "redenomination",
   "factor": 0.2605
  },
  {
   "symbol": "TR:HVA",
-  "date": "2026-09-27",
+  "date": "2026-09-28",
   "kind": "bad_print",
   "factor": 0.2064
  },
  {
   "symbol": "TR:HVA",
-  "date": "2026-10-13",
+  "date": "2026-10-14",
   "kind": "redenomination",
   "factor": 0.3936
  },
  {
   "symbol": "TR:HVA",
-  "date": "2026-10-14",
+  "date": "2026-10-15",
   "kind": "redenomination",
   "factor": 9.2568
  },
  {
   "symbol": "TR:HVA",
-  "date": "2026-11-11",
+  "date": "2026-11-12",
   "kind": "redenomination",
   "factor": 0.1737
  },
  {
   "symbol": "TR:HVB",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.3367
  },
  {
   "symbol": "TR:HVC",
-  "date": "2026-10-21",
+  "date": "2026-10-22",
   "kind": "redenomination",
   "factor": 0.0758
  },
  {
+  "symbol": "TR:HVL",
+  "date": "2025-01-13",
+  "kind": "redenomination",
+  "factor": 0.505
+ },
+ {
   "symbol": "TR:HYV",
-  "date": "2026-10-20",
+  "date": "2026-10-21",
   "kind": "redenomination",
   "factor": 0.0296
  },
  {
   "symbol": "TR:IAU",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.05
  },
  {
   "symbol": "TR:IEZ",
-  "date": "2024-06-02",
+  "date": "2024-06-03",
   "kind": "redenomination",
   "factor": 6.8285
  },
  {
   "symbol": "TR:IHY",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0118
  },
  {
   "symbol": "TR:ION",
-  "date": "2026-11-01",
+  "date": "2026-11-02",
   "kind": "redenomination",
   "factor": 15.497
  },
  {
   "symbol": "TR:ION",
-  "date": "2026-11-02",
+  "date": "2026-11-03",
   "kind": "redenomination",
   "factor": 0.0001
  },
  {
   "symbol": "TR:ION",
-  "date": "2026-11-03",
+  "date": "2026-11-04",
   "kind": "redenomination",
   "factor": 158.4615
  },
  {
   "symbol": "TR:IV2",
-  "date": "2026-11-01",
+  "date": "2026-11-02",
   "kind": "redenomination",
   "factor": 11.9011
  },
  {
   "symbol": "TR:KHA",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0004
  },
  {
   "symbol": "TR:KHD",
-  "date": "2026-11-11",
+  "date": "2026-11-12",
   "kind": "redenomination",
   "factor": 0.0067
  },
  {
   "symbol": "TR:KJK",
-  "date": "2023-12-11",
+  "date": "2023-12-12",
   "kind": "redenomination",
   "factor": 0.0029
  },
  {
   "symbol": "TR:KJK",
-  "date": "2023-12-12",
+  "date": "2023-12-13",
   "kind": "redenomination",
   "factor": 3.0598
  },
  {
   "symbol": "TR:KMA",
-  "date": "2024-12-23",
+  "date": "2024-12-24",
   "kind": "redenomination",
   "factor": 3.4486
  },
  {
   "symbol": "TR:KO4",
-  "date": "2026-10-04",
+  "date": "2026-10-05",
   "kind": "redenomination",
   "factor": 0.018
  },
  {
   "symbol": "TR:KPS",
-  "date": "2026-01-11",
+  "date": "2026-01-12",
   "kind": "bad_print",
   "factor": 0.0232
  },
  {
   "symbol": "TR:KPS",
-  "date": "2026-08-16",
+  "date": "2026-08-17",
   "kind": "redenomination",
   "factor": 47.7324
  },
  {
   "symbol": "TR:KRH",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0006
  },
  {
   "symbol": "TR:KSA",
-  "date": "2026-10-25",
+  "date": "2026-10-26",
   "kind": "redenomination",
   "factor": 0.27
  },
  {
   "symbol": "TR:KSP",
-  "date": "2026-07-06",
+  "date": "2026-07-07",
   "kind": "bad_print",
   "factor": 0.016
  },
  {
   "symbol": "TR:KSP",
-  "date": "2026-07-20",
+  "date": "2026-07-21",
   "kind": "redenomination",
   "factor": 63.3141
  },
  {
   "symbol": "TR:LGO",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "kind": "redenomination",
   "factor": 0.1068
  },
  {
   "symbol": "TR:MGE",
-  "date": "2026-09-17",
+  "date": "2026-09-18",
   "kind": "redenomination",
   "factor": 0.3283
  },
  {
   "symbol": "TR:MGE",
-  "date": "2026-10-12",
+  "date": "2026-10-13",
   "kind": "redenomination",
   "factor": 0.0205
  },
  {
   "symbol": "TR:MIK",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "kind": "redenomination",
   "factor": 15.1455
  },
  {
   "symbol": "TR:MIK",
-  "date": "2026-10-25",
+  "date": "2026-10-26",
   "kind": "redenomination",
   "factor": 4.8383
  },
  {
   "symbol": "TR:MP4",
-  "date": "2026-10-12",
+  "date": "2026-10-13",
   "kind": "redenomination",
   "factor": 0.1696
  },
  {
-  "symbol": "TR:MT8",
-  "date": "2026-10-18",
+  "symbol": "TR:MT7",
+  "date": "2026-10-22",
   "kind": "redenomination",
-  "factor": 0.1932
+  "factor": 0.4972
  },
  {
   "symbol": "TR:MT8",
   "date": "2026-10-19",
   "kind": "redenomination",
-  "factor": 0.3929
+  "factor": 0.1932
  },
  {
   "symbol": "TR:MT8",
-  "date": "2026-10-25",
+  "date": "2026-10-20",
   "kind": "redenomination",
-  "factor": 0.0645
+  "factor": 0.3929
  },
  {
   "symbol": "TR:MT8",
   "date": "2026-10-26",
   "kind": "redenomination",
-  "factor": 0.375
+  "factor": 0.0645
  },
  {
   "symbol": "TR:MT8",
   "date": "2026-10-27",
   "kind": "redenomination",
-  "factor": 0.3333
+  "factor": 0.375
  },
  {
-  "symbol": "TR:MTI",
-  "date": "2025-08-12",
+  "symbol": "TR:MT8",
+  "date": "2026-10-28",
   "kind": "redenomination",
-  "factor": 0.0626
+  "factor": 0.3333
  },
  {
   "symbol": "TR:MTI",
   "date": "2025-08-13",
   "kind": "redenomination",
+  "factor": 0.0626
+ },
+ {
+  "symbol": "TR:MTI",
+  "date": "2025-08-14",
+  "kind": "redenomination",
   "factor": 0.1786
  },
  {
   "symbol": "TR:NFK",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "kind": "redenomination",
   "factor": 0.0456
  },
  {
   "symbol": "TR:NMG",
-  "date": "2025-09-07",
+  "date": "2025-09-08",
   "kind": "redenomination",
   "factor": 97.3625
  },
  {
   "symbol": "TR:NTO",
-  "date": "2024-01-07",
+  "date": "2024-01-08",
   "kind": "bad_print",
   "factor": 0.0569
  },
  {
   "symbol": "TR:NTO",
-  "date": "2024-01-09",
+  "date": "2024-01-10",
   "kind": "redenomination",
   "factor": 17.6185
  },
  {
   "symbol": "TR:OHI",
-  "date": "2026-03-02",
+  "date": "2026-03-03",
   "kind": "bad_print",
   "factor": 0.2858
  },
  {
   "symbol": "TR:OHI",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0081
  },
  {
   "symbol": "TR:OSF",
-  "date": "2025-08-31",
+  "date": "2025-09-01",
   "kind": "redenomination",
   "factor": 14.8543
  },
  {
   "symbol": "TR:P1A",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0014
  },
  {
   "symbol": "TR:PAB",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0053
  },
  {
   "symbol": "TR:PAO",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0498
  },
  {
   "symbol": "TR:PBH",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "kind": "redenomination",
   "factor": 0.0006
  },
  {
   "symbol": "TR:PBY",
-  "date": "2026-10-12",
+  "date": "2026-10-13",
   "kind": "redenomination",
   "factor": 0.1735
  },
  {
   "symbol": "TR:PCH",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0092
  },
  {
   "symbol": "TR:PDG",
-  "date": "2025-10-16",
+  "date": "2025-10-17",
   "kind": "redenomination",
   "factor": 0.3668
  },
  {
   "symbol": "TR:PDG",
-  "date": "2026-11-11",
+  "date": "2026-11-12",
   "kind": "redenomination",
   "factor": 0.0087
  },
  {
   "symbol": "TR:PDH",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0003
  },
  {
   "symbol": "TR:PDR",
-  "date": "2026-04-27",
+  "date": "2026-04-28",
   "kind": "bad_print",
   "factor": 9.0
  },
  {
   "symbol": "TR:PDR",
-  "date": "2026-06-04",
+  "date": "2026-06-05",
   "kind": "redenomination",
   "factor": 0.1114
  },
  {
   "symbol": "TR:PDS",
-  "date": "2026-04-28",
+  "date": "2026-04-29",
   "kind": "redenomination",
   "factor": 2.8068
  },
  {
   "symbol": "TR:PGE",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0163
  },
  {
   "symbol": "TR:PHB",
-  "date": "2026-04-29",
+  "date": "2026-04-30",
   "kind": "bad_print",
   "factor": 0.059
  },
  {
   "symbol": "TR:PHB",
-  "date": "2026-05-03",
+  "date": "2026-05-04",
   "kind": "redenomination",
   "factor": 15.7428
  },
  {
   "symbol": "TR:PHN",
-  "date": "2026-09-08",
+  "date": "2026-09-09",
   "kind": "redenomination",
   "factor": 0.3097
  },
  {
   "symbol": "TR:PHN",
-  "date": "2026-09-10",
+  "date": "2026-09-11",
   "kind": "redenomination",
   "factor": 2.5569
  },
  {
   "symbol": "TR:PHY",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0072
  },
  {
   "symbol": "TR:PKU",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0006
  },
  {
   "symbol": "TR:PKZ",
-  "date": "2025-05-29",
+  "date": "2025-05-30",
   "kind": "redenomination",
   "factor": 0.1595
  },
  {
   "symbol": "TR:PKZ",
-  "date": "2026-11-23",
+  "date": "2026-11-24",
   "kind": "redenomination",
   "factor": 5.2024
  },
  {
   "symbol": "TR:PMH",
-  "date": "2026-09-30",
+  "date": "2026-10-01",
   "kind": "redenomination",
   "factor": 0.2386
  },
  {
   "symbol": "TR:PMH",
-  "date": "2026-10-12",
+  "date": "2026-10-13",
   "kind": "redenomination",
   "factor": 24.3725
  },
  {
   "symbol": "TR:PMP",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0499
  },
  {
   "symbol": "TR:PO7",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0006
  },
  {
   "symbol": "TR:PO8",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0999
  },
  {
   "symbol": "TR:PO9",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.009
  },
  {
   "symbol": "TR:POB",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0005
  },
  {
   "symbol": "TR:POF",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.013
  },
  {
   "symbol": "TR:POI",
-  "date": "2024-09-29",
+  "date": "2024-09-30",
   "kind": "redenomination",
   "factor": 0.3252
  },
  {
   "symbol": "TR:POI",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.007
  },
  {
   "symbol": "TR:POS",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0159
  },
  {
   "symbol": "TR:POU",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0003
  },
  {
   "symbol": "TR:PPO",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0257
  },
  {
   "symbol": "TR:PSO",
-  "date": "2025-01-14",
+  "date": "2025-01-15",
   "kind": "redenomination",
   "factor": 0.2972
  },
  {
   "symbol": "TR:PSR",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0014
  },
  {
   "symbol": "TR:PST",
-  "date": "2026-10-18",
+  "date": "2026-10-19",
   "kind": "redenomination",
   "factor": 0.0501
  },
  {
   "symbol": "TR:PYD",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0396
  },
  {
   "symbol": "TR:PYI",
-  "date": "2026-10-15",
+  "date": "2026-10-13",
+  "kind": "redenomination",
+  "factor": 0.4977
+ },
+ {
+  "symbol": "TR:PYI",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0501
  },
  {
   "symbol": "TR:PYR",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "kind": "redenomination",
   "factor": 0.0204
  },
  {
   "symbol": "TR:RDS",
-  "date": "2026-01-28",
+  "date": "2026-01-29",
   "kind": "bad_print",
   "factor": 0.3294
  },
  {
   "symbol": "TR:RYB",
-  "date": "2026-09-13",
+  "date": "2026-09-14",
   "kind": "redenomination",
   "factor": 0.0007
  },
  {
   "symbol": "TR:SAT",
-  "date": "2025-06-25",
+  "date": "2025-06-26",
   "kind": "redenomination",
   "factor": 168.4384
  },
  {
   "symbol": "TR:SEH",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0114
  },
  {
   "symbol": "TR:SHI",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.003
  },
  {
   "symbol": "TR:SSE",
-  "date": "2024-03-31",
+  "date": "2024-04-01",
   "kind": "redenomination",
   "factor": 0.0713
  },
  {
+  "symbol": "TR:STM",
+  "date": "2025-10-10",
+  "kind": "redenomination",
+  "factor": 2.0011
+ },
+ {
   "symbol": "TR:SYF",
-  "date": "2025-06-25",
+  "date": "2025-06-26",
   "kind": "redenomination",
   "factor": 169.35
  },
  {
   "symbol": "TR:TCG",
-  "date": "2025-02-02",
+  "date": "2025-02-03",
   "kind": "redenomination",
   "factor": 0.0232
  },
  {
   "symbol": "TR:TMH",
-  "date": "2025-05-05",
+  "date": "2025-05-06",
   "kind": "redenomination",
   "factor": 0.0893
  },
  {
   "symbol": "TR:TMH",
-  "date": "2025-11-24",
+  "date": "2025-11-25",
   "kind": "bad_print",
   "factor": 0.1188
  },
  {
   "symbol": "TR:TMH",
-  "date": "2025-12-03",
+  "date": "2025-12-04",
   "kind": "bad_print",
   "factor": 0.3033
  },
  {
   "symbol": "TR:TMH",
-  "date": "2025-12-04",
+  "date": "2025-12-05",
   "kind": "redenomination",
   "factor": 2.973
  },
  {
   "symbol": "TR:TMH",
-  "date": "2025-12-07",
+  "date": "2025-12-08",
   "kind": "redenomination",
   "factor": 8.9909
  },
  {
   "symbol": "TR:UHS",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "kind": "redenomination",
   "factor": 0.0597
  },
  {
   "symbol": "TR:UPS",
-  "date": "2025-08-03",
+  "date": "2025-08-04",
   "kind": "redenomination",
   "factor": 0.3691
  },
  {
   "symbol": "TR:UPS",
-  "date": "2025-08-05",
+  "date": "2025-08-06",
   "kind": "redenomination",
   "factor": 0.246
  },
  {
   "symbol": "TR:UPS",
-  "date": "2025-09-11",
+  "date": "2025-09-12",
   "kind": "redenomination",
   "factor": 0.2575
  },
  {
   "symbol": "TR:UZY",
-  "date": "2026-04-06",
+  "date": "2026-04-07",
   "kind": "redenomination",
   "factor": 0.3253
  },
  {
   "symbol": "TR:UZY",
-  "date": "2026-06-14",
+  "date": "2026-06-15",
   "kind": "redenomination",
   "factor": 5.2159
  },
  {
   "symbol": "TR:YLR",
-  "date": "2026-06-09",
+  "date": "2026-06-10",
   "kind": "redenomination",
   "factor": 0.3321
  },
  {
   "symbol": "TR:YLZ",
-  "date": "2026-10-15",
+  "date": "2026-10-16",
   "kind": "redenomination",
   "factor": 0.0774
  },
  {
   "symbol": "TR:ZJR",
-  "date": "2026-06-30",
+  "date": "2026-07-01",
   "kind": "redenomination",
   "factor": 9.1248
  },
  {
   "symbol": "TR:ZMU",
-  "date": "2026-04-06",
+  "date": "2026-04-07",
   "kind": "redenomination",
   "factor": 0.2219
  }

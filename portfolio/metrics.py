@@ -182,6 +182,12 @@ def summarise(result, bench: pd.Series | None = None,
         "drawdownPeak": str(peak.date()) if peak is not None else None,
         "drawdownTrough": str(trough.date()) if trough is not None else None,
         "calmar": calmar(eq),
+        # What the strategy earned *beyond* the money-market fund, which is
+        # the only number that says whether picking funds added anything.
+        # In TRY cash compounds near 47% a year, so raw CAGR and Calmar make
+        # a portfolio that sat in near-cash funds look like a hedge fund:
+        # the tuned strategy once showed Calmar 7.2 while losing to cash.
+        "cagrOverCash": (1.0 + cagr(eq)) / (1.0 + rf_annual) - 1.0,
         "var95": var,
         "cvar95": cvar,
         "bestPeriod": float(r.max()) if len(r) else float("nan"),
@@ -217,7 +223,8 @@ def table(reports: dict[str, dict], keys: list[str] | None = None) -> str:
                     "costTotal", "avgPositions"]
     pct = {"totalReturn", "cagr", "volatility", "maxDrawdown", "hitRate",
            "costTotal", "costDrag", "excessReturn", "alpha", "trackingError",
-           "var95", "cvar95", "bestPeriod", "worstPeriod", "benchTotalReturn"}
+           "var95", "cvar95", "bestPeriod", "worstPeriod", "benchTotalReturn",
+           "cagrOverCash"}
     names = list(reports)
     width = max(len(k) for k in keys) + 2
     head = " " * width + "".join(f"{n:>16}" for n in names)

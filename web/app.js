@@ -2256,16 +2256,20 @@ function algoPageHTML() {
 /* ---------------------------------------------------------------- pieces */
 function leadTiles(d) {
   const tr = d.regimes.TRY, usd = d.regimes.USD;
+  // Ranked on what each strategy earned beyond cash, not on raw growth: in
+  // lira cash alone compounds at well over 40% a year, so the raw figure
+  // mostly measures the money-market rate.
   const best = Object.entries(tr.strategies)
     .filter(([k]) => k !== 'CASH')
-    .sort((a, b) => (b[1].cagr ?? -9) - (a[1].cagr ?? -9))[0];
+    .sort((a, b) => (b[1].cagrOverCash ?? -9) - (a[1].cagrOverCash ?? -9))[0];
+  const sign = v => v == null ? '—' : (v >= 0 ? '+' : '') + pct(v, 1);
   return `<dl class="algo-lead">
     <div><dt>Universe</dt><dd>${d.panel.funds.toLocaleString('en-US')}</dd>
       <small>${Object.entries(d.panel.markets).map(([k, v]) => `${k} ${v.toLocaleString('en-US')}`).join(' · ')}</small></div>
     <div><dt>Window</dt><dd>${d.window.weeks}</dd><small>weekly decisions<br>${d.window.start} → ${d.window.end}</small></div>
     <div><dt>Cash bar · lira</dt><dd>${pct(tr.cashAnnual, 1)}</dd><small>${tr.cash.funds} money-market funds</small></div>
     <div><dt>Cash bar · dollar</dt><dd>${pct(usd.cashAnnual, 1)}</dd><small>${usd.cash.funds} T-bill ETFs</small></div>
-    <div><dt>Best strategy</dt><dd>${pct(best[1].cagr, 1)}</dd><small>${esc(best[1].name)} a year, lira</small></div>
+    <div><dt>Best over cash</dt><dd>${sign(best[1].cagrOverCash)}</dd><small>${esc(best[1].name)}<br>a year beyond cash, lira</small></div>
   </dl>`;
 }
 
@@ -2286,23 +2290,25 @@ function pipeline(d) {
 }
 
 function ladderTable(block) {
-  const order = ['A0', 'A1', 'A2', 'A3', 'CASH'];
-  const cols = [['cagr', 'A year', pct], ['totalReturn', 'Total', pct],
+  const order = ['A0', 'A1', 'A2', 'A3', 'A4', 'CASH'];
+  const signed = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '') + pct(v);
+  const cols = [['cagr', 'A year', pct], ['cagrOverCash', 'Over cash', signed],
+                ['totalReturn', 'Total', pct],
                 ['volatility', 'Vol', pct], ['sharpe', 'Sharpe vs cash', num],
                 ['maxDrawdown', 'Max drawdown', pct],
                 ['turnoverTotal', 'Turnover', num], ['costTotal', 'Costs', pct]];
   const rows = order.filter(k => block.strategies[k]).map(k => {
     const s = block.strategies[k];
-    const beat = k !== 'CASH' && s.cagr != null && s.cagr > block.cashAnnual;
+    const beat = k !== 'CASH' && s.cagrOverCash != null && s.cagrOverCash > 0;
     return `<tr${k === 'CASH' ? ' class="rule muted"' : ''}>
       <td class="k">${esc(s.name)}</td>
       ${cols.map(([f, , fmt]) => {
-        const cls = f === 'cagr' && k !== 'CASH' ? (beat ? 'best' : 'worst') : '';
+        const cls = f === 'cagrOverCash' && k !== 'CASH' ? (beat ? 'best' : 'worst') : '';
         return `<td class="${cls}">${fmt(s[f])}</td>`;
       }).join('')}</tr>`;
   }).join('');
   const bench = Object.values(block.benchmarks || {}).map(b =>
-    `<tr class="muted"><td class="k">${esc(b.name)}</td><td>—</td>
+    `<tr class="muted"><td class="k">${esc(b.name)}</td><td>—</td><td>—</td>
        <td>${pct(b.totalReturn)}</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`).join('');
   return `<div class="tbl-wrap"><table class="grid">
     <thead><tr><th>Strategy</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead>
@@ -2320,6 +2326,37 @@ function holdingsTable(block) {
       <td>${pct(h.weight)}</td></tr>`).join('')}
       <tr class="rule muted"><td class="k">Cash</td><td>—</td><td>${pct(1 - inv)}</td></tr>
     </tbody></table></div>`;
+}
+
+/** What survives when the funds that made the most are taken away. */
+function robustTable(block) {
+  const r = block.robustness;
+  if (!r) return '';
+  const signed = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '') + pct(v);
+  const rows = Object.entries(r).map(([k, e]) => {
+    const s = block.strategies[k] || {};
+    const t = e.top[0] || {};
+    return `<tr>
+      <td class="k">${esc(s.name || k)}</td>
+      <td style="text-align:left">${esc(t.name || '—')} <span style="color:var(--text-3)">(${pct(t.share, 0)} of profit)</span></td>
+      <td>${pct(s.totalReturn)}</td>
+      <td>${pct(e.withoutTop1.totalReturn)}</td>
+      <td class="${(e.withoutTop1.cagrOverCash ?? -1) > 0 ? 'best' : 'worst'}">${signed(e.withoutTop1.cagrOverCash)}</td>
+      <td>${pct(e.withoutTop3.totalReturn)}</td>
+      <td class="${(e.withoutTop3.cagrOverCash ?? -1) > 0 ? 'best' : 'worst'}">${signed(e.withoutTop3.cagrOverCash)}</td></tr>`;
+  }).join('');
+  const cash = block.strategies.CASH || {};
+  return `<div class="tbl-wrap" style="margin-top:12px"><table class="grid">
+    <thead><tr><th>Strategy</th><th style="text-align:left">Largest contributor</th>
+      <th>Total</th><th>Without it</th><th>Over cash</th>
+      <th>Without top 3</th><th>Over cash</th></tr></thead>
+    <tbody>${rows}
+      <tr class="rule muted"><td class="k">Cash</td><td style="text-align:left">—</td>
+        <td>${pct(cash.totalReturn)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody></table></div>
+  <p class="hint">Removed funds are taken out of the universe and the strategy is rerun, so
+     it is free to buy the next-best fund instead — a fairer test than deleting the
+     position after the fact.</p>`;
 }
 
 function volTable(v) {
@@ -2365,17 +2402,37 @@ function gaBlock(g, d) {
     <tr class="rule"><td class="k">In-sample fitness</td><td>IR less turnover charge</td>
       <td>${num(g.baseline.fitness, 4)}</td><td class="best">${num(g.winner.fitness, 4)}</td></tr>
     </tbody></table></div>
-    <div class="verdict" data-tone="warn">
-      <div><b>The search won in-sample and lost afterwards</b>
-      <span>${g.evaluations} evaluations over ${g.spaceSize.toLocaleString('en-US')} combinations,
-      frozen on ${esc(g.window.start)}–${esc(g.window.end)} before the evaluation window was
-      touched. It beat the hand-chosen defaults on the window it could see
-      (${num(g.winner.fitness, 3)} against ${num(g.baseline.fitness, 3)}) and then
-      underperformed them out of sample. Its choices say why: it switched the regime
-      overlay off entirely (<b>min_exposure ${w.min_exposure}</b>) and traded as often as
-      the space allowed (<b>band ${w.band}</b>) — settings that pay in a rising window
-      and cost elsewhere. This is what overfitting looks like when it is measured
-      rather than assumed.</span></div></div>`;
+    ${gaVerdict(g, d)}`;
+}
+
+function gaVerdict(g, d) {
+  const w = g.winner.genes;
+  const rows = (d.gaValidation || {}).rows || [];
+  const at = (reg, win, par) => rows.find(r => r.regime === reg && r.window === win && r.params === par) || {};
+  const oos = ['TRY', 'USD'].map(reg => {
+    const se = at(reg, 'out-of-sample', 'search'), df = at(reg, 'out-of-sample', 'defaults');
+    return { reg, gap: (se.cagr ?? NaN) - (df.cagr ?? NaN), over: se.cagrOverCash };
+  });
+  const lost = oos.filter(o => o.gap < 0).length;
+  const title = !g.beatBaseline ? 'The search could not beat the hand-chosen defaults even in-sample'
+    : lost === 2 ? 'The search won in-sample and lost afterwards'
+    : lost === 1 ? 'The search held up in one regime and not the other'
+    : 'The search beat the defaults out of sample';
+  const tone = lost === 0 && g.beatBaseline ? 'good' : 'warn';
+  const notes = [];
+  if (w.min_exposure >= 1) notes.push(`switched the regime overlay off (<b>min_exposure ${w.min_exposure}</b>)`);
+  if (w.band <= 0.01) notes.push(`traded as often as the space allowed (<b>band ${w.band}</b>)`);
+  return `<div class="verdict" data-tone="${tone}">
+    <div><b>${title}</b>
+    <span>${g.evaluations} evaluations over ${g.spaceSize.toLocaleString('en-US')} combinations,
+    frozen on ${esc(g.window.start)} – ${esc(g.window.end)}, before the evaluation window
+    begins. In-sample fitness ${num(g.winner.fitness, 3)} against ${num(g.baseline.fitness, 3)}
+    for the defaults. Out of sample, the searched parameters
+    ${oos.map(o => `${o.gap >= 0 ? 'beat' : 'trailed'} the defaults by
+      ${pct(Math.abs(o.gap), 1)} a year in ${o.reg}`).join(' and ')}.
+    ${notes.length ? `Its choices: it ${notes.join(' and ')}.` : ''}
+    With a few dozen weekly observations in the search window, a gap of this size is
+    within what chance alone produces.</span></div></div>`;
 }
 
 function significanceBlock(sig) {
@@ -2404,21 +2461,32 @@ function significanceBlock(sig) {
     <span>combined rank IC <b>z = ${num(ic.stouffferZ, 2)}</b>, p = <b>${num(ic.pOneSided, 4)}</b></span>
     <span>combined quintile spread <b>z = ${num(sp.stouffferZ, 2)}</b>, p = <b>${num(sp.pOneSided, 4)}</b></span>
   </div>
-  <div class="verdict" data-tone="warn">
-    <div><b>Rank information yes, tradeable spread no</b>
-    <span>In the Turkish universe the ranking carries real information: a mean IC of
-    ${num(sig.universes[0].results[0].mean, 4)} with a Newey-West t of
-    <b>${num(sig.universes[0].results[0].tNeweyWest, 2)}</b> and a bootstrap interval that
-    excludes zero. That is a genuine positive result and it is stronger than the naive
-    statistic, because the IC series turns out to be negatively autocorrelated.
-    <br><br>
-    But the quintile spread — the part a portfolio can actually monetise — is not
-    significant in either universe, and in the United States the correlation is
-    essentially zero (${num(sig.universes[1].results[0].mean, 4)}). The honest reading is
-    that the signal orders Turkish funds better than chance, that the ordering does not
-    convert into a spread this sample can distinguish from luck, and that it does not
-    replicate outside that universe. Combined across both, rank IC reaches
-    p = ${num(ic.pOneSided, 3)} — suggestive, below the usual 5% bar.</span></div></div>`;
+  ${sigVerdict(sig, ic, sp)}`;
+}
+
+/** The verdict is worded from the numbers, so a rerun cannot leave it stale. */
+function sigVerdict(sig, ic, sp) {
+  const find = re => sig.universes.find(u => re.test(u.label)) || {};
+  const tr = find(/T[uü]rk|TR/i), us = find(/United|US/i);
+  const r0 = u => (u.results || [])[0] || {};
+  const r1 = u => (u.results || [])[1] || {};
+  const strong = u => Math.abs(r0(u).tNeweyWest ?? 0) > 2 && (r0(u).mean ?? 0) > 0;
+  const spreadOk = (sp.pOneSided ?? 1) < 0.05;
+  const icOk = (ic.pOneSided ?? 1) < 0.05;
+  const title = icOk && spreadOk ? 'The ranking carries tradeable information'
+    : (strong(tr) || strong(us)) ? 'Rank information in one universe, no tradeable spread'
+    : 'No reliable evidence that the ranking has skill';
+  const tone = icOk && spreadOk ? 'good' : 'warn';
+  const line = (u, name) => `${name}: mean IC ${num(r0(u).mean, 4)}, Newey-West t
+    <b>${num(r0(u).tNeweyWest, 2)}</b>; quintile spread ${num(r1(u).mean, 4)} a week,
+    t <b>${num(r1(u).tNeweyWest, 2)}</b>.`;
+  return `<div class="verdict" data-tone="${tone}">
+    <div><b>${title}</b>
+    <span>${line(tr, 'Türkiye')} ${line(us, 'United States')}
+    Combined across both universes, rank IC reaches p = ${num(ic.pOneSided, 3)} and the
+    quintile spread p = ${num(sp.pOneSided, 3)}.
+    A |t| above 2 is the usual bar; a positive correlation that does not turn into a
+    spread the sample can tell apart from luck is not something a portfolio can earn.</span></div></div>`;
 }
 
 function gaValidationBlock(v) {
@@ -2487,13 +2555,18 @@ function renderAlgo() {
       <p>The same code under two risk-free rates. <strong>A0</strong> picks once and holds,
          <strong>A1</strong> equal-weights the same shortlist, <strong>A2</strong> is the
          price-only strategy, <strong>A3</strong> adds shrinkage, the regime overlay and
-         equal risk contribution. Cash is the bar each has to clear, and in lira that bar
-         is <strong>${pct(d.regimes.TRY.cashAnnual, 1)} a year with no losing day</strong>.</p>
+         equal risk contribution, and <strong>A4</strong> is A3 with the parameters the
+         search froze before this window began. Cash is the bar each has to clear, and in
+         lira that bar is <strong>${pct(d.regimes.TRY.cashAnnual, 1)} a year with no losing
+         day</strong> — so the column that matters is <em>Over cash</em>, not <em>A year</em>.
+         The dollar view is a separate universe (US funds only), not the lira result
+         translated.</p>
       <div class="segs" style="margin-bottom:12px">
         ${Object.entries(d.regimes).map(([k, v]) =>
           `<button class="seg" data-regime="${k}" aria-pressed="${ALGO.regime === k}">${esc(v.label)}</button>`).join('')}
       </div>
       ${ladderTable(r)}
+      ${robustTable(r)}
       ${holdingsTable(r)}
     </section>
 
@@ -2502,7 +2575,7 @@ function renderAlgo() {
       <p>The signal claims an ordering, so the test is rank correlation with what followed
          — not squared error, which would punish a model that ranked everything correctly
          but scaled its scores differently. Four things are done to make the answer
-         trustworthy: the longest window the data supports, a t-statistic corrected for
+         trustworthy: the same window the backtest reports, a t-statistic corrected for
          week-to-week dependence, a block bootstrap that assumes no distribution, and the
          <strong>top-minus-bottom quintile spread</strong> — which is what the strategy
          actually trades, and a stricter test than correlation across the whole
@@ -2534,14 +2607,6 @@ function renderAlgo() {
          turnover, and the hand-chosen defaults entered as a competitor.</p>
       ${gaBlock(d.genetic, d)}
       ${gaValidationBlock(d.gaValidation)}
-      <div class="verdict" data-tone="bad">
-        <div><b>Confirmed in all four cells</b>
-        <span>The frozen parameters were re-run against the hand-chosen ones on both
-        windows and both currencies. They lose out of sample in <b>both</b> regimes — by
-        roughly twenty points a year in lira and twenty-five in dollars — while turning
-        the book over nearly twice as often. They also lose <em>in-sample</em> in the
-        dollar regime, which the search never saw: the overfitting is not only to the
-        period but to the universe it was searched on.</span></div></div>
     </section>
 
     <section class="sec">
@@ -2561,6 +2626,7 @@ function renderAlgo() {
         cash, which removes the currency drift before the trend gate ever sees it. The
         second correction is redundant given the first, and it is implemented and
         switchable rather than left as an assertion.</span></div></div>
+    </section>
 
     <section class="sec">
       <h2><i>07</i> Runtime as the universe grows</h2>
@@ -2569,6 +2635,28 @@ function renderAlgo() {
          only stage that scales, and below a few thousand funds fixed overhead still
          dominates its linear term.</p>
       ${runtimeTable(d.runtime)}
+    </section>
+
+    <section class="sec">
+      <h2><i>08</i> What this backtest cannot tell you</h2>
+      <ul class="limits">
+        <li><b>One path.</b> ${d.window.weeks} weekly decisions over a single
+          ${d.window.start} – ${d.window.end} window. A handful of extreme funds can decide
+          the outcome; the robustness table above shows how much.</li>
+        <li><b>Survivorship.</b> The universe is the funds that exist today. Funds that
+          closed or were delisted before the data was retrieved are not in it, which
+          flatters every strategy that picks from it.</li>
+        <li><b>Turkish trading frictions.</b> TEFAS funds settle at a later NAV
+          (valör), some charge exit fees, and gains are subject to withholding tax. The
+          cost model charges ${d.costs ? (d.costs.commission_bps_tr + d.costs.spread_bps_tr) + ' bp' : 'a flat fee'}
+          per trade and models none of those, which matters at the turnover shown.</li>
+        <li><b>Data errors that are not jumps.</b> Single-day breaks are caught and gradual
+          collapses are excluded at decision time, but an unverified series that rises
+          smoothly — like the largest contributor above — passes every check.</li>
+        <li><b>Low-volatility tilt.</b> Dividing momentum by volatility favours funds that
+          barely move, which in Türkiye are often money-market-like funds: part of the
+          lira result is cash held under another name.</li>
+      </ul>
     </section>
 
     <p class="hint" style="margin-top:22px">

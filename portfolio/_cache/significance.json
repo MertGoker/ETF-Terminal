@@ -1,118 +1,118 @@
 {
  "window": {
-  "start": "2024-12-01",
+  "start": "2025-06-01",
   "end": "2026-11-27"
  },
  "bootstrap": 10000,
  "universes": [
   {
    "label": "T\u00fcrkiye only",
-   "weeks": 104,
-   "avgFunds": 246.07692307692307,
+   "weeks": 77,
+   "avgFunds": 146.75324675324674,
    "results": [
     {
      "metric": "rank IC",
-     "n": 104,
-     "mean": 0.05921140208274586,
-     "tNaive": 1.9103712698799686,
-     "tNeweyWest": 2.248732629067864,
+     "n": 77,
+     "mean": 0.04315126894133173,
+     "tNaive": 1.2252026152063844,
+     "tNeweyWest": 1.1767721087939242,
      "ci95": [
-      0.016984091472392816,
-      0.11855085476292943
+      -0.03422549711790343,
+      0.10459559519024408
      ],
-     "bootstrapPBelowZero": 0.0036,
-     "positiveShare": 0.5576923076923077
+     "bootstrapPBelowZero": 0.1521,
+     "positiveShare": 0.4935064935064935
     },
     {
      "metric": "top\u2212bottom quintile",
-     "n": 104,
-     "mean": 0.002646459183985003,
-     "tNaive": 1.0354657578908282,
-     "tNeweyWest": 1.3089767712361122,
+     "n": 77,
+     "mean": -0.0006689665367554064,
+     "tNaive": -0.203621942441758,
+     "tNeweyWest": -0.2417663438160273,
      "ci95": [
-      -0.0009921750089665839,
-      0.007288765655929063
+      -0.005967776571326993,
+      0.004959837028218218
      ],
-     "bootstrapPBelowZero": 0.0797,
-     "positiveShare": 0.5096153846153846
+     "bootstrapPBelowZero": 0.6409,
+     "positiveShare": 0.45454545454545453
     },
     {
      "metric": "top quintile \u2212 mean",
-     "n": 104,
-     "mean": 0.0008319953487655372,
-     "tNaive": 0.44439747825586656,
-     "tNeweyWest": 0.5320718238372287,
+     "n": 77,
+     "mean": -0.0009861658655715589,
+     "tNaive": -0.3920996048184715,
+     "tNeweyWest": -0.47962383323105545,
      "ci95": [
-      -0.00191123466431194,
-      0.0043578564548618325
+      -0.0047838144337540335,
+      0.0034373519581863345
      ],
-     "bootstrapPBelowZero": 0.2779,
-     "positiveShare": 0.4807692307692308
+     "bootstrapPBelowZero": 0.7105,
+     "positiveShare": 0.4155844155844156
     }
    ]
   },
   {
    "label": "United States only",
-   "weeks": 58,
-   "avgFunds": 963.8448275862069,
+   "weeks": 77,
+   "avgFunds": 971.0909090909091,
    "results": [
     {
      "metric": "rank IC",
-     "n": 58,
-     "mean": 0.0016773346774671797,
-     "tNaive": 0.04210399792708592,
-     "tNeweyWest": 0.04453390655668417,
+     "n": 77,
+     "mean": 0.0628338691110998,
+     "tNaive": 2.155817529813162,
+     "tNeweyWest": 2.141575280385164,
      "ci95": [
-      -0.07052653771283168,
-      0.07883381274242765
+      0.009547888066175774,
+      0.12181836885756435
      ],
-     "bootstrapPBelowZero": 0.4229,
-     "positiveShare": 0.5
+     "bootstrapPBelowZero": 0.0103,
+     "positiveShare": 0.6363636363636364
     },
     {
      "metric": "top\u2212bottom quintile",
-     "n": 58,
-     "mean": 0.0008588151489748849,
-     "tNaive": 0.3181522973376544,
-     "tNeweyWest": 0.3687105659502254,
+     "n": 77,
+     "mean": 0.0031654259719096907,
+     "tNaive": 1.6038716670880464,
+     "tNeweyWest": 1.6291965690869101,
      "ci95": [
-      -0.0033591452373480284,
-      0.005813943157956592
+      -0.0001497770851552469,
+      0.007289671908030287
      ],
-     "bootstrapPBelowZero": 0.2805,
-     "positiveShare": 0.5689655172413793
+     "bootstrapPBelowZero": 0.0312,
+     "positiveShare": 0.5974025974025974
     },
     {
      "metric": "top quintile \u2212 mean",
-     "n": 58,
-     "mean": 0.0015417065623407964,
-     "tNaive": 1.0019665791472052,
-     "tNeweyWest": 1.1231851753222297,
+     "n": 77,
+     "mean": 0.002266806168136968,
+     "tNaive": 1.7331481084862086,
+     "tNeweyWest": 1.823490507956349,
      "ci95": [
-      -0.000916374056186292,
-      0.004531580521774608
+      -7.935045491434113e-05,
+      0.004784729345831764
      ],
-     "bootstrapPBelowZero": 0.0992,
-     "positiveShare": 0.5689655172413793
+     "bootstrapPBelowZero": 0.0286,
+     "positiveShare": 0.6233766233766234
     }
    ]
   }
  ],
  "combined": {
   "rank IC": {
-   "stouffferZ": 1.6215843184082992,
-   "pOneSided": 0.05244619128956263,
+   "stouffferZ": 2.3464259412212085,
+   "pOneSided": 0.009477216312476555,
    "perUniverse": {
-    "T\u00fcrkiye only": 2.248732629067864,
-    "United States only": 0.04453390655668417
+    "T\u00fcrkiye only": 1.1767721087939242,
+    "United States only": 2.141575280385164
    }
   },
   "top\u2212bottom quintile": {
-   "stouffferZ": 1.186304092835261,
-   "pOneSided": 0.1177511154560944,
+   "stouffferZ": 0.9810613207122204,
+   "pOneSided": 0.16328125152854533,
    "perUniverse": {
-    "T\u00fcrkiye only": 1.3089767712361122,
-    "United States only": 0.3687105659502254
+    "T\u00fcrkiye only": -0.2417663438160273,
+    "United States only": 1.6291965690869101
    }
   }
  }

@@ -1,0 +1,66 @@
+@page { size: A4; margin: 19mm 17mm 18mm 17mm;
+  @bottom-center { content: counter(page); font: 8pt "Avenir Next", sans-serif; color: #6B7480; } }
+@page :first { margin: 0; @bottom-center { content: none; } }
+:root { --mag: #A6005A; --blue: #0B4F9C; --ink: #1C2430; --muted: #6B7480; --rule: #D5DAE0; --tint: #F5F7FA; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Charter, "Iowan Old Style", Georgia, serif; font-size: 10pt; line-height: 1.42;
+  color: var(--ink); margin: 0; hyphens: auto; text-align: justify; }
+h1, h2, h3, h4, .sans, caption, th, .fig-cap, .callout b.t { font-family: "Avenir Next", "Helvetica Neue", sans-serif; }
+h1 { font-size: 17pt; color: var(--blue); margin: 0 0 6pt; font-weight: 700; page-break-before: always;
+  letter-spacing: -0.01em; text-align: left; }
+h1 .no { color: var(--mag); margin-right: 6pt; }
+h2 { font-size: 11.6pt; color: var(--ink); margin: 13pt 0 4pt; font-weight: 700; text-align: left; break-after: avoid; }
+h2 .no { color: var(--mag); margin-right: 5pt; }
+h3 { font-size: 10pt; margin: 9pt 0 2pt; font-weight: 600; color: var(--blue); break-after: avoid; }
+p { margin: 0 0 6pt; }
+.lead { font-size: 10.4pt; color: #2E3743; }
+.katex { font-size: 1.04em; }
+.katex-display { margin: 6pt 0 7pt; overflow: hidden; }
+.eq { display: flex; align-items: center; break-inside: avoid; }
+.eq > .m { flex: 1; } .eq > .n { width: 26pt; text-align: right; color: var(--muted); font-size: 9pt; font-family: "Avenir Next", sans-serif; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 8.4pt; break-inside: avoid; }
+table.small { font-size: 7.4pt; }
+caption { caption-side: top; text-align: left; font-size: 8.2pt; font-weight: 600; color: var(--muted); padding-bottom: 3pt; }
+th { font-weight: 600; color: var(--muted); font-size: 7.6pt; text-transform: uppercase; letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--ink); padding: 3pt 4pt; text-align: right; }
+td { padding: 2.4pt 4pt; border-bottom: 0.6px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
+td.l, th.l { text-align: left; } td:first-child, th:first-child { text-align: left; }
+tr.hl td { background: #FCEFF5; } tr.cash td { color: var(--muted); font-style: italic; }
+.mono, code { font-family: Menlo, "SF Mono", monospace; font-size: 0.86em; }
+code { background: var(--tint); padding: 0 2pt; border-radius: 2pt; }
+pre { font-family: Menlo, "SF Mono", monospace; font-size: 7.6pt; line-height: 1.38; background: var(--tint);
+  border-left: 2.5pt solid var(--blue); padding: 6pt 8pt; margin: 4pt 0 9pt; white-space: pre-wrap; break-inside: avoid; text-align: left; }
+pre.algo { border-left-color: var(--mag); }
+pre .kw { color: var(--blue); font-weight: 700; } pre .cm { color: #7A838E; }
+figure { margin: 6pt 0 10pt; break-inside: avoid; text-align: center; }
+figure svg { max-width: 100%; height: auto; }
+.fig-cap { font-size: 8pt; color: var(--muted); text-align: left; margin-top: 3pt; line-height: 1.35; }
+.fig-cap b { color: var(--ink); }
+.callout { background: var(--tint); border-left: 3pt solid var(--mag); padding: 6pt 9pt; margin: 6pt 0 9pt; break-inside: avoid; }
+.callout.blue { border-left-color: var(--blue); }
+.callout b.t { display: block; font-size: 8.4pt; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mag); margin-bottom: 2pt; }
+.callout.blue b.t { color: var(--blue); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7pt; margin: 8pt 0 10pt; }
+.kpi { background: var(--tint); padding: 7pt 8pt; border-top: 2.5pt solid var(--blue); }
+.kpi.m { border-top-color: var(--mag); }
+.kpi .v { font-family: "Avenir Next", sans-serif; font-size: 15pt; font-weight: 700; line-height: 1.05; }
+.kpi .k { font-family: "Avenir Next", sans-serif; font-size: 7.4pt; color: var(--muted); margin-top: 2pt; line-height: 1.25; }
+ul, ol { margin: 0 0 6pt 15pt; padding: 0; } li { margin-bottom: 2pt; }
+.cover { height: 297mm; box-sizing: border-box; padding: 30mm 22mm 22mm; position: relative; page-break-after: always; text-align: left; }
+.cover img { width: 92mm; }
+.cover .course { font-family: "Avenir Next", sans-serif; font-size: 10.5pt; letter-spacing: 0.12em; color: var(--mag); font-weight: 600; margin-top: 30mm; }
+.cover h1.title { page-break-before: avoid; font-size: 27pt; line-height: 1.12; color: var(--ink); margin: 6mm 0 5mm; }
+.cover .sub { font-size: 13pt; color: #3A4552; line-height: 1.35; max-width: 150mm; }
+.cover .who { position: absolute; left: 22mm; bottom: 26mm; font-family: "Avenir Next", sans-serif; font-size: 10.5pt; line-height: 1.55; }
+.cover .who b { font-size: 15pt; }
+.cover .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 7mm; background: linear-gradient(90deg, var(--blue) 0 50%, var(--mag) 50% 100%); }
+.cover .meta { position: absolute; right: 22mm; bottom: 26mm; text-align: right; font-family: "Avenir Next", sans-serif; font-size: 9pt; color: var(--muted); line-height: 1.6; }
+.toc { columns: 1; font-family: "Avenir Next", sans-serif; font-size: 9.4pt; }
+.toc div { display: flex; justify-content: space-between; border-bottom: 0.6px dotted var(--rule); padding: 2.4pt 0; }
+.toc div.s { padding-left: 14pt; color: #3A4552; font-size: 8.8pt; }
+.abstract { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 8pt 0; margin: 4pt 0 12pt; }
+.nobreak { break-inside: avoid; }
+.pb { page-break-before: always; }
+
+a { color: var(--blue); text-decoration: none; }

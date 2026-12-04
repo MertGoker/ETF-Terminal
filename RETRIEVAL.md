@@ -21,7 +21,7 @@ python3 retriever/us_universe.py
 python3 retriever/fetch_etfs.py --universe retriever/us_universe.json
 
 # apply the storage policy and rebuild the index
-python3 retriever/normalize.py --recategorise --history-start 2024-10-12 --drop-empty
+python3 retriever/normalize.py --recategorise --history-start 2023-11-27 --drop-empty
 
 # look at it
 python3 serve.py
@@ -377,8 +377,33 @@ python3 retriever/normalize.py --history-start 2023-01-01 --drop-empty
 dormant). Without it they are kept and reported; a fund with an empty series
 used to crash the summariser, which is what that flag exists for.
 
-Current policy is **two years** (`2024-10-12`), which put the dataset at
-151 MB across 7,795 funds.
+Current policy starts the daily history at **2023-11-27** for both markets.
+It used to be two years (`2024-10-12`), and that broke the algorithm layer:
+the portfolio needs 252 trading days of history before a fund is eligible,
+so with US history starting in October 2024 no US fund could be chosen
+before October 2025 and a quarter of the backtest was Turkish-only by
+construction. The Turkish files already reached November 2023, so the extra
+year only applied to the US side. Do not clip below the backtest start
+(`portfolio/run_all.py`, `START`) minus about thirteen months.
+
+To extend stored US series without refetching everything through
+`fetch_etfs.py`, use the backfill script (next section).
+
+### Extending or repairing US history — `backfill_history.py`
+
+```bash
+python3 retriever/backfill_history.py --start 2023-11-27
+```
+
+Downloads each stored US fund's daily series once over the whole range and
+replaces the stored arrays, keeping category, theme and everything else in
+the file. Replacing rather than prepending is deliberate: files assembled
+from an older capture plus bars merged in later (`merge_recent.py`) carried
+any split in between as a one-day price move — BITO's 1-for-2 reverse split
+read as +98% in a day. The December 2026 run repaired 171 of 5,752 series
+(median error 3%, worst 600%). `--mode prepend` keeps the older
+splice-only behaviour. HTTP 400 from the provider means the requested range
+predates the fund and is not retried.
 
 ### Sub-daily data
 
@@ -398,7 +423,7 @@ Add a rule to `RULES` in `retriever/classify.py` (US) or `TR_RULES`
 (Türkiye), placed **above** any broader rule it should beat, then:
 
 ```bash
-python3 retriever/normalize.py --recategorise --history-start 2024-10-12
+python3 retriever/normalize.py --recategorise --history-start 2023-11-27
 ```
 
 No refetch needed — classification runs on names already on disk.

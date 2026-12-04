@@ -66,7 +66,19 @@ def _series_frame(path: str) -> tuple[str, pd.Series, pd.Series, dict] | None:
     if not px:
         return None
 
-    idx = pd.to_datetime(np.asarray(s["t"], dtype="int64"), unit="s", utc=True).normalize()
+    # Each bar is labelled with the calendar date *of its own exchange*.
+    # The fund files store a UTC instant plus the venue's offset, and TEFAS
+    # NAVs are stamped at local midnight -- 21:00 UTC the evening before.
+    # Normalising that instant in UTC filed every Turkish price one day
+    # early: Monday's NAV landed on Sunday, Friday's on Thursday, and the
+    # index grew Sunday rows holding only Turkish data and Friday rows
+    # holding only US data. Decisions then fell on Friday, fills on Sunday,
+    # and the US leg filled at the Friday close it had just ranked on.
+    # Shifting into local time before taking the date fixes all of it; US
+    # bars (13:30 UTC, morning in New York) land on the same date either way.
+    offset = int(rec.get("gmtoffset") or 0)
+    idx = pd.to_datetime(np.asarray(s["t"], dtype="int64") + offset,
+                         unit="s", utc=True).normalize()
     close = pd.Series(np.asarray(px, dtype="float64"), index=idx)
     close = close[close > 0]
     close = close[~close.index.duplicated(keep="last")]
@@ -152,7 +164,10 @@ def build_panel(markets=("us", "tr"), min_bars: int = 120, verbose: bool = True)
     # alone, a 1:170 consolidation reads as a 16,900% gain and any portfolio
     # that happened to hold it looks brilliant for no reason.
     from .clean import repair_frame
-    px, anomalies = repair_frame(px, verbose=verbose)
+    lev = {k for k, m in metas.items()
+           if "leveraged" in f"{m.get('category', '')} {m.get('theme', '')}".lower()
+           or "inverse" in f"{m.get('theme', '')}".lower()}
+    px, anomalies = repair_frame(px, verbose=verbose, split_exempt=lev)
 
     # Lira conversion. Forward-fill only: the rate that applied on a day the
     # FX market was closed is the last one that actually traded, never the
@@ -348,6 +363,19 @@ class AsOf:
             closed = nm.str.contains("SERBEST|ÖZEL", regex=True)
             is_tr = self.meta.loc[keep, "market"].eq("TR").to_numpy()
             keep = keep[~(closed.to_numpy() & is_tr)]
+
+        # A fund priced below a tenth of its own peak is not a candidate. Some
+        # TEFAS series slide to a NAV no open-ended fund quotes -- BDI runs
+        # 0.577 to 0.000004 over a few weeks -- without any single day moving
+        # far enough for clean.py to call it a redenomination. Judged only on
+        # prices up to the cutoff, so a fund is excluded from the day its
+        # collapse is visible and not one day earlier.
+        if len(keep):
+            hist_px = self.prices.loc[:self.cutoff, keep]
+            peak = hist_px.max()
+            now = hist_px.ffill().iloc[-1]
+            collapsed = (now / peak) < 0.10
+            keep = keep[~collapsed.reindex(keep).fillna(False).to_numpy()]
 
         if min_adv > 0:
             a = self.adv().reindex(keep).fillna(0.0)

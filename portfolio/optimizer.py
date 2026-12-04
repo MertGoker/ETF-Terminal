@@ -99,29 +99,47 @@ def equal_risk_contribution(Sigma: np.ndarray, max_iter: int = 500,
     return best
 
 
-def _cap_and_renormalise(w: pd.Series, cap: float, floor: float) -> pd.Series:
+def _cap_within(prop: pd.Series, total: float, cap: float, floor: float) -> pd.Series:
     """
-    Apply a per-position cap without letting the excess vanish.
+    Absolute weights that keep `prop`'s proportions, sum to `total`, and
+    never exceed `cap` -- or, if that is impossible, fill every name to the
+    cap and leave the rest uninvested.
 
-    Capping and renormalising once pushes other weights up and can breach
-    the cap again, so the excess is redistributed until nothing exceeds it.
+    Solved as capped proportional allocation: find the scale λ for which
+    Σ min(cap, λ·pᵢ) = total, by bisection. Names that land below `floor`
+    are dropped and the allocation re-solved without them.
+
+    The function this replaces normalised its input to 1, capped in those
+    relative units, and then divided by the sum once more on the way out.
+    When a market held fewer funds than its share needed -- one fund asked
+    to carry 25% under a 10% cap -- the loop found no room to move the
+    excess, broke out, and that final division restored the full 25%. Over
+    the 78 weekly decisions this produced positions at 2.5x the cap and a
+    market at 92% against a 75% limit, and the largest of those positions
+    was the single fund that generated most of the reported profit.
+    Nothing here renormalises upward: what cannot be placed stays in cash.
     """
-    w = w.clip(lower=0.0)
-    if w.sum() <= EPS:
-        return w
-    w = w / w.sum()
-    for _ in range(50):
-        over = w > cap
-        if not over.any():
-            break
-        excess = float((w[over] - cap).sum())
-        w[over] = cap
-        room = ~over & (w > 0)
-        if not room.any():
-            break
-        w[room] += excess * (w[room] / w[room].sum())
-    w[w < floor] = 0.0
-    return w / w.sum() if w.sum() > EPS else w
+    p = prop.clip(lower=0.0).astype("float64")
+    p = p[p > EPS]
+    if p.empty or total <= EPS:
+        return pd.Series(dtype="float64")
+    for _ in range(len(p) + 1):
+        if len(p) * cap <= total + 1e-12:
+            x = pd.Series(cap, index=p.index)           # all pinned; rest is cash
+        else:
+            lo, hi = 0.0, cap / float(p.min())          # at hi every name is capped
+            for _ in range(80):
+                mid = 0.5 * (lo + hi)
+                if float(np.minimum(cap, mid * p).sum()) > total:
+                    hi = mid
+                else:
+                    lo = mid
+            x = np.minimum(cap, lo * p)
+        small = x.index[x < floor - 1e-12]
+        if len(small) == 0 or len(small) == len(p):
+            return x if len(small) == 0 else pd.Series(dtype="float64")
+        p = p.drop(small)
+    return pd.Series(dtype="float64")
 
 
 def target_weights(scores: pd.DataFrame, Sigma: pd.DataFrame, meta: pd.DataFrame,
@@ -183,7 +201,11 @@ def target_weights(scores: pd.DataFrame, Sigma: pd.DataFrame, meta: pd.DataFrame
                 break
             for m, r in room.items():
                 if r > 0:
-                    targets[m] += slack * (r / total_room)
+                    # Never past the market's own room. Unclamped, a market
+                    # took slack·r/total_room even when slack exceeded
+                    # total_room, and was pushed beyond what its funds could
+                    # legally hold.
+                    targets[m] += min(r, slack * (r / total_room))
 
     out = pd.Series(0.0, index=w.index)
     for market, share in targets.items():
@@ -191,8 +213,8 @@ def target_weights(scores: pd.DataFrame, Sigma: pd.DataFrame, meta: pd.DataFrame
         sub = w[members]
         if float(sub.sum()) <= EPS or share <= EPS:
             continue
-        sub = _cap_and_renormalise(sub, p.max_weight / max(share, EPS), p.min_weight)
-        out[members] = sub * share
+        x = _cap_within(sub, share, p.max_weight, p.min_weight)
+        out[x.index] = x
     w = out
 
     invested = max(0.0, min(1.0, exposure * (1.0 - p.cash_floor)))

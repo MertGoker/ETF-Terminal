@@ -1,0 +1,8 @@
+# Python 3.11 (tested on 3.11.4, macOS arm64). Versions are the ones every
+# number in the report was produced with.
+numpy==2.4.6
+pandas==3.0.3
+scipy==1.17.1          # GARCH(1,1) likelihood optimisation (volatility.py)
+scikit-learn==1.9.0    # reference implementation the Ledoit-Wolf check compares against
+matplotlib==3.11.2     # report figures
+torch==2.15.0          # GRU volatility model only; everything else runs without it

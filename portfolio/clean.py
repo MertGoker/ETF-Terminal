@@ -42,6 +42,14 @@ JUMP = np.log(2.5)          # ±150%
 REVERT_WINDOW = 3
 REVERT_TOL = 0.35           # within 35% of the old level counts as "came back"
 
+# Unadjusted splits sit below JUMP: a 1-for-2 reverse split reads as +100%,
+# a 2-for-1 split as -50%. Those are caught by shape instead of size -- a
+# move that lands within 1% of a common split ratio. Leveraged daily funds
+# are exempt because a 2x product genuinely can halve in a day.
+SPLIT_MIN = np.log(1.6)
+SPLIT_RATIOS = np.log(np.array([2, 3, 4, 5, 8, 10, 20, 1/2, 1/3, 1/4, 1/5, 1/8, 1/10, 1/20]))
+SPLIT_TOL = 0.01
+
 
 @dataclass
 class Anomaly:
@@ -55,14 +63,18 @@ class Anomaly:
                 "kind": self.kind, "factor": round(self.factor, 4)}
 
 
-def find_anomalies(s: pd.Series, symbol: str = "") -> list[Anomaly]:
+def find_anomalies(s: pd.Series, symbol: str = "", splits: bool = True) -> list[Anomaly]:
     """Locate suspect observations and classify each one."""
     s = s.dropna()
     if len(s) < 10:
         return []
     lr = np.log(s / s.shift(1)).dropna()
     out: list[Anomaly] = []
-    for date, v in lr[lr.abs() > JUMP].items():
+    suspect = lr.abs() > JUMP
+    if splits:
+        near = np.min(np.abs(lr.to_numpy()[:, None] - SPLIT_RATIOS[None, :]), axis=1)
+        suspect |= (lr.abs() > SPLIT_MIN) & (near < SPLIT_TOL)
+    for date, v in lr[suspect].items():
         pos = s.index.get_loc(date)
         if pos == 0 or pos >= len(s):
             continue
@@ -81,14 +93,15 @@ def find_anomalies(s: pd.Series, symbol: str = "") -> list[Anomaly]:
     return out
 
 
-def repair(s: pd.Series, symbol: str = "") -> tuple[pd.Series, list[Anomaly]]:
+def repair(s: pd.Series, symbol: str = "", splits: bool = True
+           ) -> tuple[pd.Series, list[Anomaly]]:
     """
     Return a corrected series and the list of what was corrected.
 
     Redenominations are applied oldest-first so that two of them in the same
     series compose correctly.
     """
-    found = find_anomalies(s, symbol)
+    found = find_anomalies(s, symbol, splits=splits)
     if not found:
         return s, []
 
@@ -103,13 +116,14 @@ def repair(s: pd.Series, symbol: str = "") -> tuple[pd.Series, list[Anomaly]]:
     return fixed, found
 
 
-def repair_frame(px: pd.DataFrame, verbose: bool = True
+def repair_frame(px: pd.DataFrame, verbose: bool = True,
+                 split_exempt: set[str] | frozenset[str] = frozenset()
                  ) -> tuple[pd.DataFrame, list[Anomaly]]:
     """Repair a whole panel, reporting what was touched."""
     out = {}
     log: list[Anomaly] = []
     for col in px.columns:
-        fixed, found = repair(px[col], symbol=col)
+        fixed, found = repair(px[col], symbol=col, splits=col not in split_exempt)
         out[col] = fixed
         log.extend(found)
     frame = pd.DataFrame(out, index=px.index)

@@ -6,12 +6,17 @@ retriever wrote and nothing here touches the network.
 ## Running it
 
 ```bash
-python3 portfolio/verify_data.py        # 23 checks on the inputs
-python3 portfolio/verify_portfolio.py   # 25 checks on the models
+python3 portfolio/build_panel.py        # build the point-in-time panel
+python3 portfolio/verify_data.py        # 25 checks on the inputs
+python3 portfolio/verify_portfolio.py   # 41 checks on the models, incl. no look-ahead
 python3 portfolio/bench_runtime.py      # measured scaling
 python3 portfolio/run_ga.py             # freeze parameters in-sample
 python3 portfolio/run_all.py            # the full comparison
+python3 portfolio/announce.py --all     # the 77 weekly allocations
+python3 portfolio/announce.py --date 2026-11-20   # reproduce one week
 ```
+
+All parameters are in `config.json`. See `../REPRODUCE.md` for the full sequence.
 
 ## Modules
 

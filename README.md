@@ -1,5 +1,17 @@
 # Bourse ETF Terminal
 
+> **DS 588 final project — Mert Göker, S025179.**
+> Report: [`report/DS588_Final_Report_Mert_Goker_S025179.pdf`](report/DS588_Final_Report_Mert_Goker_S025179.pdf) ·
+> reproduce: [`REPRODUCE.md`](REPRODUCE.md) · changes: [`CHANGELOG.md`](CHANGELOG.md) ·
+> weekly allocations: [`announcements/`](announcements/) · archived version: [`archive/`](archive/) ·
+> configuration: [`portfolio/config.json`](portfolio/config.json) · original submissions: [`submissions/`](submissions/)
+>
+> GitHub: https://github.com/MertGoker/ETF-Terminal · Dashboard: https://etf-terminal.vercel.app
+>
+> ```bash
+> pip install -r requirements.txt && ./reproduce.sh --skip-ga
+> ```
+
 Price history for **7,796 funds** across the **United States** (5,692 ETFs)
 and **Türkiye** (2,104 TEFAS funds) — a
 TradingView-style chart, thirteen time steps from one hour to one year, and
@@ -86,6 +98,7 @@ rather than typed in, so the documents and the dashboard cannot disagree.
 │   ├── tefas.py                 Turkish universe, TEFAS official registry
 │   ├── build_refs.py            USD/TRY, BIST 100, BIST 30, S&P 500
 │   ├── merge_recent.py          splice a short capture onto stored history
+│   ├── backfill_history.py      extend / re-download US daily history in one pass
 │   ├── classify.py              category and theme tagging
 │   ├── resample.py              OHLCV aggregation, price rounding
 │   ├── normalize.py             shared record shaping
@@ -109,8 +122,8 @@ rather than typed in, so the documents and the dashboard cannot disagree.
 │   ├── strategies.py            the A0–A3 ladder
 │   ├── metrics.py               performance, risk, signal quality
 │   ├── genetic.py               parameter search        ← written from scratch
-│   ├── verify_data.py           23 checks on the inputs
-│   ├── verify_portfolio.py      25 checks on the models
+│   ├── verify_data.py           25 checks on the inputs
+│   ├── verify_portfolio.py      34 checks on the models
 │   ├── bench_runtime.py         measured scaling
 │   ├── run_ga.py                freeze parameters in-sample
 │   ├── run_all.py               the full comparison

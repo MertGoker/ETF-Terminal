@@ -40,9 +40,11 @@ class UniverseParams:
     exclude_leveraged: bool = True
     investable_only: bool = True
     cov_lookback: int = 252
+    exclude: tuple[str, ...] = ()   # funds removed by hand, for robustness checks
 
     def as_dict(self) -> dict:
-        return {**self.__dict__, "markets": list(self.markets)}
+        return {**self.__dict__, "markets": list(self.markets),
+                "exclude": list(self.exclude)}
 
 
 class _Base:
@@ -83,11 +85,15 @@ class _Base:
         return self._note
 
     def eligible(self, view) -> list[str]:
-        return view.eligible(min_history=self.universe.min_history,
+        keys = view.eligible(min_history=self.universe.min_history,
                              min_adv=self.universe.min_adv,
                              markets=self.universe.markets,
                              exclude_leveraged=self.universe.exclude_leveraged,
                              investable_only=self.universe.investable_only)
+        if self.universe.exclude:
+            drop = set(self.universe.exclude)
+            keys = [k for k in keys if k not in drop]
+        return keys
 
     def ranked(self, view) -> pd.DataFrame:
         keys = self.eligible(view)

@@ -6,9 +6,11 @@ The earlier answer — mean IC 0.05, t = 1.27 over 78 weeks — was honest but
 weak, and a single statistic on a single window is not an argument. This
 runs the question properly:
 
-  * **The longest window the data supports.** The panel starts 2023-11, and
-    a 252-day history requirement makes the first usable decision late 2024.
-    Using everything available adds about a third more observations.
+  * **The same window as the backtest.** This used to start in December
+    2024 while the backtest started in June 2025, so the significance
+    figures and the profit figures described different periods. They now
+    share `run_all.START`, which also keeps the test clear of the months the
+    parameter search was allowed to see.
   * **A t-statistic that survives autocorrelation.** Information coefficients
     are not independent week to week — the same funds stay ranked highly, so
     consecutive ICs share information. Newey-West standard errors widen the
@@ -43,13 +45,13 @@ sys.path.insert(0, ROOT)
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from portfolio.cash import cash_index  # noqa: E402
+from portfolio.cash import HURDLE_LEAD, cash_index  # noqa: E402
 from portfolio.data import PriceBook  # noqa: E402
 from portfolio.metrics import spearman  # noqa: E402
 from portfolio.signals import SignalParams, score  # noqa: E402
 
 OUT = os.path.join(ROOT, "portfolio", "_cache", "significance.json")
-START, END = "2024-12-01", "2026-11-27"      # as far back as 252-day history allows
+from portfolio.run_all import END, START  # noqa: E402  same window as the backtest
 BOOT = 10_000
 
 
@@ -109,7 +111,7 @@ def bootstrap_ci(x: np.ndarray, n: int = BOOT, seed: int = 11,
 def collect(book, markets, cash_market, label):
     """Per-decision IC and quintile spread for one universe."""
     sp = SignalParams()
-    cidx = cash_index(book, START, END, budget=1.0, market=cash_market)
+    cidx = cash_index(book, START, END, budget=1.0, market=cash_market, lead=HURDLE_LEAD)
     dates = book.decision_dates(START, END)
     ics, spreads, tops, n_funds = [], [], [], []
 

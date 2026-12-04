@@ -35,7 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from portfolio.cash import cash_index  # noqa: E402
+from portfolio.cash import HURDLE_LEAD, cash_index  # noqa: E402
 from portfolio.covariance import ledoit_wolf  # noqa: E402
 from portfolio.data import PriceBook  # noqa: E402
 from portfolio.optimizer import WeightParams, equal_risk_contribution, target_weights  # noqa: E402
@@ -71,7 +71,7 @@ def fit_exponent(ns: list[int], ts: list[float]) -> float:
 def main():
     book = PriceBook.load()
     view = book.as_of(AT)
-    cidx = cash_index(book, "2025-06-01", AT, budget=1.0, market="TR")
+    cidx = cash_index(book, "2025-06-01", AT, budget=1.0, market="TR", lead=HURDLE_LEAD)
     sp, wp = SignalParams(), WeightParams()
 
     pool = view.eligible(min_history=252, min_adv=0, investable_only=True)

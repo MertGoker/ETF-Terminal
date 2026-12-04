@@ -223,6 +223,33 @@ if len(extreme):
     print("         these are held only up to the per-fund cap and are flagged in the report")
 
 # --------------------------------------------------------------------------
+# A split the data never adjusted for looks like a one-day move of exactly
+# 2x, 3x, 5x or their inverses. The single-day jump repair only fires above
+# 2.5x, so a 1-for-2 reverse split passed straight through as a +98% day:
+# BITO and AOHY on 2026-09-28, in files assembled from an older capture plus
+# bars merged in later. `retriever/backfill_history.py` rebuilds those
+# series in one download; this keeps them from coming back.
+print("\n=== unadjusted splits ===")
+ratios = np.array([2, 3, 4, 5, 8, 10, 20, 1/2, 1/3, 1/4, 1/5, 1/8, 1/10, 1/20])
+day_ratio = (px / px.ffill().shift(1)).to_numpy()
+big = np.isfinite(day_ratio) & ((day_ratio > 1.6) | (day_ratio < 1 / 1.6))
+hits = set()
+for i, j in zip(*np.nonzero(big)):
+    r = day_ratio[i, j]
+    if np.min(np.abs(np.log(r / ratios))) < 0.01:
+        hits.add(px.columns[j])
+lev = {k for k in hits if "leveraged" in
+       f"{bk.meta.at[k, 'category']} {bk.meta.at[k, 'theme']}".lower()}
+print(f"         leveraged daily funds exempt (a 2x fund can halve): {len(lev)}")
+hits -= lev
+us_hits = sorted(h for h in hits if h.startswith("US:"))
+check("no split-shaped one-day moves left in unleveraged US series", len(us_hits) == 0,
+      f"{len(us_hits)} funds" + (f": {', '.join(us_hits[:8])}" if us_hits else ""))
+tr_hits = sorted(h for h in hits if h.startswith("TR:"))
+print(f"         TR funds with a split-shaped day left: {len(tr_hits)}"
+      + (f" — {', '.join(tr_hits[:6])}" if tr_hits else ""))
+
+# --------------------------------------------------------------------------
 print(f"\n{'='*52}")
 print(f"  {len(PASS)} passed, {len(FAIL)} failed")
 if FAIL:

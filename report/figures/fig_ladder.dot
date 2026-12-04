@@ -1,0 +1,12 @@
+digraph L { rankdir=LR; nodesep=0.15; ranksep=0.18;
+graph [fontname="Avenir Next", fontsize=10, nodesep=0.25, ranksep=0.32, bgcolor="transparent", pad=0.05];
+node [shape=box, style="rounded,filled", fontname="Avenir Next", fontsize=9.5, color="#B8BEC6", fillcolor="#F6F7F9", penwidth=0.8, margin="0.12,0.06"];
+edge [color="#7A838E", arrowsize=0.6, penwidth=0.8, fontname="Avenir Next", fontsize=8];
+
+a0 [label="A0  buy & hold\nscore once,\nequal weight,\nnever trades"];
+a1 [label="A1  equal weight\n+ weekly top-20\nrebalancing,\ncaps, band"];
+a2 [label="A2  price only\n+ inverse-vol\nweights\n(required)", fillcolor="#E8F0FA", color="#0B4F9C"];
+a3 [label="A3  extended\n+ Ledoit-Wolf\n+ ERC\n+ HMM exposure", fillcolor="#FCE9F2", color="#A6005A", penwidth=1.3];
+a4 [label="A4  GA-tuned\nA3 with\nparameters\nsearched in-sample"];
+a0 -> a1 -> a2 -> a3 -> a4;
+}

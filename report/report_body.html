@@ -1,0 +1,329 @@
+<section class="cover">
+  <img src="ozyegin_logo.jpg" alt="Özyeğin University">
+  <div class="course">DS 588 · ALGORITHMS FOR DATA SCIENCE · FALL 2026–27 · FINAL PROJECT REPORT</div>
+  <h1 class="title">Algorithmic Portfolio Management Across Turkish Funds and US ETFs</h1>
+  <div class="sub">A weekly, point-in-time allocation algorithm built from a momentum ranking engine, Ledoit–Wolf shrinkage, equal risk contribution, a hidden Markov regime model and no-trade bands — validated walk-forward against cash in two currencies.</div>
+  <div class="who"><b>Mert Göker</b><br>Student ID S025179<br>Instructor: Assoc. Prof. İhsan Yanıkoğlu<br>December 2026</div>
+  <div class="meta">GitHub: <a href="https://github.com/MertGoker/ETF-Terminal">https://github.com/MertGoker/ETF-Terminal</a><br>Vercel dashboard: <a href="https://etf-terminal.vercel.app">https://etf-terminal.vercel.app</a><br>Configuration [[ver]] · sha256 [[cfg]]</div>
+  <div class="bar"></div>
+</section>
+
+<h2 style="margin-top:0">Abstract</h2>
+<p class="sans" style="font-size:8.6pt;color:#3A4552;margin-bottom:4pt"><b>Source code:</b> <a href="https://github.com/MertGoker/ETF-Terminal">https://github.com/MertGoker/ETF-Terminal</a> &nbsp;·&nbsp; <b>Live dashboard:</b> <a href="https://etf-terminal.vercel.app">https://etf-terminal.vercel.app</a></p>
+<div class="abstract">
+<p>This report describes a fully reproducible weekly allocation algorithm for a ₺1,000,000 portfolio that may hold any of [[funds]] instruments: [[fundsUS]] US exchange-traded funds priced from Yahoo Finance and [[fundsTR]] Turkish mutual funds from the TEFAS registry. Every Friday the algorithm sees only data available on that day; it ranks funds by twelve-month momentum <i>in excess of what cash returned over the same window</i>, penalised by volatility and gated by trend, sizes the twenty best by equal risk contribution on a Ledoit–Wolf shrunk covariance matrix, scales total exposure with a two-state Gaussian hidden Markov model, and trades only where the gap to target exceeds a 2% band. Orders fill at the next trading day's close and pay explicit costs.</p>
+<p>Over [[weeks]] walk-forward decisions (6 June 2025 – 20 November 2026) the extended strategy (A3) returned [[a3Ttot]] in lira against [[cashTtot]] for a money-market basket earning [[rfT]] a year: <b>[[a3Toc]] a year over cash</b>, the best of the four rungs on return, Sharpe ratio and drawdown. Run unchanged on a dollar universe where cash pays [[rfU]], it earned <b>[[a3Uoc]] a year over cash</b>. The ranking signal has a statistically significant rank correlation with next-week returns (combined one-sided p = [[icP]]), but the tradeable top-minus-bottom spread is not significant (p = [[spP]]), and [[topShare]] of the lira gain came from one fund; without it the strategy trails cash by [[robT]] a year. The report documents each self-implemented component with its mathematics, pseudocode, complexity and measured runtime, the walk-forward protocol and a test that it admits no future information, the comparison of the archived and evolving versions, and step-by-step instructions to reproduce any benchmark comparison and any weekly allocation.</p>
+</div>
+
+<div class="kpis">
+  <div class="kpi m"><div class="v">[[a3Toc]]</div><div class="k">A3 return over cash per year, lira (cash [[rfT]])</div></div>
+  <div class="kpi m"><div class="v">[[a3Uoc]]</div><div class="k">A3 return over cash per year, dollars (cash [[rfU]])</div></div>
+  <div class="kpi"><div class="v">p = [[icP]]</div><div class="k">rank IC across both markets, Newey–West + Stouffer</div></div>
+  <div class="kpi"><div class="v">[[robT]]</div><div class="k">A3 over cash in lira with its top contributor removed</div></div>
+</div>
+
+<h2>Contents</h2>
+<div class="toc">
+<div><span>1 &nbsp;Problem and investment scope</span><span>3</span></div>
+<div><span>2 &nbsp;Data quality and portfolio accounting</span><span>3</span></div>
+<div><span>3 &nbsp;Algorithm design and implementation</span><span>6</span></div>
+<div class="s"><span>3.2 Ranking engine · 3.3 Ledoit–Wolf · 3.4 HMM regime · 3.5 ERC and limits · 3.6 Trade sizer · 3.7 Genetic search</span><span></span></div>
+<div class="s"><span>3.8 Complexity and measured runtime</span><span></span></div>
+<div><span>4 &nbsp;Historical validation and strategy extension</span><span>11</span></div>
+<div><span>5 &nbsp;Weekly allocations, documented changes and strategy evolution</span><span>16</span></div>
+<div><span>6 &nbsp;Code reproducibility</span><span>21</span></div>
+<div><span>7 &nbsp;Conclusions</span><span>21</span></div>
+<div><span>References · Appendix A: configuration · Appendix B: repository map</span><span>22</span></div>
+</div>
+
+<!-- ===================================================================== 1 -->
+<h1><span class="no">1</span>Problem and investment scope</h1>
+<p class="lead">The task is to manage a long-only portfolio of ₺1,000,000 with one decision per week, choosing among Turkish investment funds and US exchange-traded funds, and to show — with code that anyone can rerun — whether an algorithm can do better than simple benchmarks under realistic execution.</p>
+<p>The portfolio is valued in Turkish lira. Weights include cash and sum to one; there is no leverage and no short selling. Two limits hold at every decision: no fund above 10% of the portfolio and neither market above 75%. Whatever cannot be placed inside both limits stays in cash. A decision is taken from Friday's closing data and filled at the next trading day's close.</p>
+<p>The single most important fact about this setting is the risk-free rate. Lira money-market funds compounded at [[rfT]] a year over the evaluation window, with almost no volatility. A strategy that earns 50% in lira has therefore achieved very little. Throughout the report every result is measured against that bar, using</p>
+<div class="eq"><div class="m">$$\text{excess}_{\text{ann}} \;=\; \frac{1+\text{CAGR}}{1+r_f}-1,$$</div><div class="n">(1)</div></div>
+<p>the annual return over cash, rather than the nominal return. The same algorithm is also run on a US-only universe valued in dollars, where cash pays [[rfU]]; it is the identical code reading a different cash series, which tests whether the algorithm reacts to market conditions rather than to one interest-rate regime.</p>
+
+<!-- ===================================================================== 2 -->
+<h2><span class="no">2</span>Data quality and portfolio accounting</h2>
+<h3>2.1 Sources and availability</h3>
+<table class="num">
+<thead><tr><th class="l">source</th><th class="l">content</th><th>instruments</th><th class="l">access</th></tr></thead>
+<tbody>
+<tr><td class="l">Yahoo Finance chart endpoint</td><td class="l">daily OHLCV and adjusted close (dividends and splits folded in)</td><td>[[fundsUS]] US ETFs</td><td class="l">public, no API key</td></tr>
+<tr><td class="l">TEFAS (official Turkish fund registry)</td><td class="l">daily NAV per unit, fund type, category</td><td>[[fundsTR]] TR funds</td><td class="l">public, no API key</td></tr>
+<tr><td class="l">Yahoo Finance indices</td><td class="l">USD/TRY, BIST 100, S&amp;P 500</td><td>3 series</td><td class="l">public</td></tr>
+</tbody></table>
+<p>The stored history runs from [[pfrom]] to [[pto]]: [[days]] trading days on the merged weekday calendar of the two markets. Prices are stored one file per fund as static JSON under <code>web/data/</code> and are included in the repository, so every result can be rebuilt without network access; <code>RETRIEVAL.md</code> documents how to fetch them again. The retriever needs no credentials.</p>
+<p><b>Total return, not price.</b> US returns are computed from the adjusted close, which includes distributions; TEFAS publishes NAV, which is already cum-distribution. Using raw prices would understate high-yield funds by their yield (a covered-call fund showed −1.3% on price against +27.7% total return), and the error would be biased by strategy rather than random.</p>
+<h3>2.2 Cleaning</h3>
+<p>Before anything is measured, <code>portfolio/clean.py</code> scans every series for moves that no open-ended fund can make. A TEFAS unit redenomination appears as a one-day factor of roughly 1/1000 or 1/1900; an unadjusted US split appears as a move within 1% of a common ratio (2, 3, 1/2, …). Detected events are repaired by rescaling, isolated bad prints are dropped, and every repair is written to <code>portfolio/_cache/repairs.json</code>. The current build repairs 252 redenominations and drops 25 bad prints across 188 funds; leveraged products are exempt from the split rule because a 2× fund really can halve in a day. A fund whose price falls below 10% of its own running peak — measured only on data up to the decision date — is excluded from that date on, which removes series that slide to implausible NAVs without any single day looking like a redenomination.</p>
+<p>The data checks in <code>portfolio/verify_data.py</code> (25 checks) cover the cache round trip, currency accounting, point-in-time guarantees, the decision calendar, residual outliers and unadjusted splits, and all pass on the stored data.</p>
+<h3>2.3 Currency conversion</h3>
+<p>The portfolio is valued in lira, so a US fund's lira price is its dollar price multiplied by the <i>same day's</i> exchange rate:</p>
+<div class="eq"><div class="m">$$P^{\text{TRY}}_{i,t} = P^{\text{USD}}_{i,t}\cdot X_t,\qquad 1+r^{\text{TRY}}_{i,t} = \big(1+r^{\text{USD}}_{i,t}\big)\big(1+r^{X}_{t}\big),$$</div><div class="n">(2)</div></div>
+<p>where \(X_t\) is USD/TRY. The rate rose from about 29 to 51 over the stored history (Figure 1a), so a US fund held throughout gained roughly 76% in lira from the currency alone; this is real return to a lira investor and is counted, but it is also why the dollar regime is reported separately. For the dollar regime the panel is divided back by \(X_t\), which returns US funds exactly to their dollar prices.</p>
+<h3>2.4 The cash benchmark</h3>
+<p>Cash is measured, not assumed. In lira it is an equal-weighted, daily-rebalanced basket of TEFAS money-market funds; in dollars, a basket of Treasury-bill ETFs. With \(\mathcal{C}\) the basket and \(r_{j,t}\) daily returns,</p>
+<div class="eq"><div class="m">$$C_t \;=\; C_{t-1}\Big(1+\tfrac{1}{|\mathcal{C}|}\textstyle\sum_{j\in\mathcal{C}} r_{j,t}\Big),\qquad r_f=\Big(\tfrac{C_{\text{end}}}{C_{\text{start}}}\Big)^{365.25/\text{days}}-1 .$$</div><div class="n">(3)</div></div>
+<p>A fund enters the basket only if, over the 300 trading days that end <i>before</i> the first decision, it priced on at least 90% of its market's days, never fell 2% in a day and had annualised volatility under 3%. The basket is then held fixed. Choosing it on the evaluation window itself would let a fund's later behaviour decide whether its earlier returns count as cash — a subtle form of look-ahead that the reproducibility test in Section 4.1 detects. The lira basket holds [[cashTfunds]] funds and returned [[rfT]] a year with [[cashTvol]] volatility; the dollar basket holds [[cashUfunds]] ETFs and returned [[rfU]].</p>
+<figure>[[SVG_FIG_DATA]]<div class="fig-cap"><b>Figure 1.</b> (a) USD/TRY over the stored history. (b) The two cash series over the evaluation window: lira cash nearly doubles while dollar cash earns about 6%. (c) Size of the universe at each weekly decision and the number of funds that clear both the cash hurdle and the trend gate.</div></figure>
+<h3>2.5 Execution timing, costs and accounting</h3>
+<p>The decision date \(\tau\) is the last trading day on or before each Friday; orders are priced at the next trading day's close, \(\tau^{+}\). This costs the strategy a day of drift and removes the most common way a backtest flatters itself. Costs are charged on traded value only, one way:</p>
+<table class="num"><thead><tr><th class="l">market</th><th>commission</th><th>spread</th><th>FX conversion</th><th>total \(\kappa_i\)</th></tr></thead>
+<tbody><tr><td class="l">US ETF (bought with lira)</td><td>5 bp</td><td>4 bp</td><td>15 bp</td><td><b>24 bp</b></td></tr>
+<tr><td class="l">TEFAS fund (executes at NAV)</td><td>10 bp</td><td>0</td><td>—</td><td><b>10 bp</b></td></tr></tbody></table>
+<p>Between fills, weights drift with prices while uninvested money earns the cash return. With held weights \(w_i\), period returns \(r_i\) from \(\tau_{k-1}^+\) to \(\tau_k^+\) and cash return \(r_c\):</p>
+<div class="eq"><div class="m">$$R_k=\sum_i w_i r_i+\Big(1-\sum_i w_i\Big) r_c,\qquad w_i^{-}=\frac{w_i(1+r_i)}{1+R_k},$$</div><div class="n">(4)</div></div>
+<p>and after the trade \(\Delta w\) is executed, the portfolio value evolves as</p>
+<div class="eq"><div class="m">$$V_k = V_{k-1}\,(1+R_k)\Big(1-\sum_i \kappa_i\,|\Delta w_i|\Big),\qquad V_0 = ₺1{,}000{,}000 .$$</div><div class="n">(5)</div></div>
+<p>Benchmarks (BIST 100, S&amp;P 500 converted to lira) are sampled on the same execution dates, so every relative statistic compares returns over identical intervals.</p>
+
+<!-- ===================================================================== 3 -->
+<h1><span class="no">3</span>Algorithm design and implementation</h1>
+<h2><span class="no">3.1</span>Overview</h2>
+<p>Figure 2 shows the weekly decision. The engine builds an <code>AsOf(τ)</code> view — a panel truncated at \(\tau\) whose accessors raise an error if asked for a later date — and hands the strategy nothing else. The strategy returns target weights; the engine executes them with the lag, charges costs and carries the book forward. All six numbered components are implemented from scratch in plain NumPy; scikit-learn is used only as a reference to check the Ledoit–Wolf estimator.</p>
+<figure>[[SVG_FIG_PIPELINE]]<div class="fig-cap"><b>Figure 2.</b> The weekly decision pipeline. Everything inside the magenta frame is recomputed each Friday from the <code>AsOf(τ)</code> view; the book carried from the previous week enters only through the trade sizer.</div></figure>
+<p><b>Universe (①).</b> A fund is eligible at \(\tau\) if it has at least 252 observations up to \(\tau\), average daily volume of at least 50,000 units over 60 days (US only; TEFAS publishes no volume), is not a leveraged or inverse product, is open to retail investors (Turkish <i>serbest</i> hedge funds and <i>özel</i> private funds are excluded — before this filter 64% of the eligible Turkish universe was <i>serbest</i>), and trades above 10% of its own running peak. On the first decision [[f_elig]] funds were eligible; on the last, [[l_elig]].</p>
+
+<h2><span class="no">3.2</span>Ranking engine</h2>
+<p>Returns on this panel carry no usable linear memory (lag-1 autocorrelation of weekly returns −0.024) while volatility does (+0.137 for absolute returns), so the engine does not forecast returns. It produces a <i>cross-sectional ranking</i>. For fund \(i\) at \(\tau\), with \(L=252\), \(s=21\), \(L_\sigma=63\), \(L_{\text{MA}}=200\):</p>
+<div class="eq"><div class="m">$$m_i(\tau)=\frac{P_i(\tau-s)}{P_i(\tau-L-s)}-1,\qquad h(\tau)=\frac{C(\tau-s)}{C(\tau-L-s)}-1,\qquad x_i=m_i-h,$$</div><div class="n">(6)</div></div>
+<p>so \(x_i\) is twelve-month momentum, skipping the latest month to avoid short-term reversal, measured <i>in excess of cash over exactly the same window</i>. The endpoints are each fund's own first and last observation inside the window, because the two markets keep different holidays. Risk is the annualised volatility of daily returns, \(\sigma_i=\sqrt{252}\,\operatorname{sd}\big(r_{i,\tau-L_\sigma+1..\tau}\big)\). With cross-sectional z-scores \(z(\cdot)\) over the eligible set, the score and the two gates are</p>
+<div class="eq"><div class="m">$$S_i = z(x_i)-\lambda\, z(\sigma_i),\quad \lambda=0.5;\qquad \text{investable}_i \iff x_i>0 \;\wedge\; P_i(\tau)\ \ge\ \tfrac{1}{L_{\text{MA}}}\textstyle\sum_{u=0}^{L_{\text{MA}}-1}P_i(\tau-u).$$</div><div class="n">(7)</div></div>
+<p>The hurdle \(x_i>0\) is the design decision that matters most. A z-score only says that a fund beat its peers; it will happily rank a shortlist in which every member lost to cash. On the first decision the cash hurdle over the momentum window was [[f_hurdle]], and only [[f_clear]] of [[f_elig]] eligible funds cleared both gates.</p>
+<pre class="algo"><span class="kw">Algorithm 1</span>  RankFunds(view, keys, cash index C)            <span class="cm"># signals.score, strategies.ranked</span>
+  P ← view.window(L+s)[keys]                              <span class="cm"># O(n·d) slice of the panel</span>
+  <span class="kw">for each</span> fund i: m_i ← last_obs(P_i, τ−s) / first_obs(P_i) − 1
+  h ← C(τ−s)/C(τ−L−s) − 1 ;  x_i ← m_i − h
+  σ_i ← √252 · sd(daily returns over last 63 rows) ;  trend_i ← P_i(τ) ≥ mean(last 200 rows)
+  S_i ← z(x_i) − λ·z(σ_i)                                 <span class="cm"># O(n)</span>
+  S_i ← NaN  <span class="kw">if not</span> trend_i <span class="kw">or</span> x_i ≤ 0
+  <span class="kw">return</span> funds sorted by S descending                   <span class="cm"># O(n log n)</span></pre>
+
+<h2><span class="no">3.3</span>Covariance: Ledoit–Wolf shrinkage</h2>
+<p>A risk-budgeted portfolio needs a covariance matrix for the \(m=20\) selected names. With \(T=252\) daily observations the sample matrix \(S\) has \(m(m+1)/2=210\) free parameters and its small eigenvalues are noise; an optimiser that inverts it concentrates in the assets whose risk was most underestimated. The estimator shrinks \(S\) toward a constant-correlation target \(F\) [1]:</p>
+<div class="eq"><div class="m">$$\hat\Sigma = \delta^\star F + (1-\delta^\star) S,\qquad F_{ii}=S_{ii},\quad F_{ij}=\bar r\sqrt{S_{ii}S_{jj}},\quad \bar r=\tfrac{2}{m(m-1)}\textstyle\sum_{i<j}\tfrac{S_{ij}}{\sqrt{S_{ii}S_{jj}}} .$$</div><div class="n">(8)</div></div>
+<p>The intensity minimises expected Frobenius loss. With demeaned returns \(y_{ti}\),</p>
+<div class="eq"><div class="m">$$\hat\pi=\sum_{i,j}\tfrac1T\sum_t\big(y_{ti}y_{tj}-S_{ij}\big)^2,\quad \hat\gamma=\lVert F-S\rVert_F^2,\quad \hat\rho=\sum_i\hat\pi_{ii}+\frac{\bar r}{2}\sum_{i\neq j}\Big(\sqrt{\tfrac{S_{jj}}{S_{ii}}}\,\hat\vartheta_{ii,ij}+\sqrt{\tfrac{S_{ii}}{S_{jj}}}\,\hat\vartheta_{jj,ij}\Big),$$</div><div class="n">(9)</div></div>
+<div class="eq"><div class="m">$$\delta^\star=\max\Big\{0,\ \min\Big\{1,\ \frac{\hat\pi-\hat\rho}{T\,\hat\gamma}\Big\}\Big\},\qquad \hat\vartheta_{ii,ij}=\tfrac1T\textstyle\sum_t\big(y_{ti}^2-S_{ii}\big)\big(y_{ti}y_{tj}-S_{ij}\big).$$</div><div class="n">(10)</div></div>
+<p>The estimated intensity is reported with every decision (for example \(\delta^\star\approx 0.065\) on 6 June 2025). The identity-target variant is checked against scikit-learn's <code>ledoit_wolf</code> and agrees to within \(10^{-9}\). Cost: \(O(m^2T)\) for the Gram products, which dominate.</p>
+
+<h2><span class="no">3.4</span>Regime: two-state Gaussian hidden Markov model</h2>
+<p>Momentum works while trends persist and fails at reversals, which cluster in turbulent markets. The regime layer observes one number per day, the log of the cross-sectional average 21-day realised volatility of up to 150 eligible funds over the last 500 days,</p>
+<div class="eq"><div class="m">$$o_t=\log\Big(\tfrac{1}{N}\textstyle\sum_{i=1}^{N}\sqrt{252}\,\operatorname{sd}(r_{i,t-20..t})\Big),\qquad o_t\mid S_t=k\ \sim\ \mathcal N(\mu_k,\varsigma_k^2),\quad P(S_t=l\mid S_{t-1}=k)=a_{kl},$$</div><div class="n">(11)</div></div>
+<p>with \(K=2\) hidden states (calm, turbulent). An HMM is preferred to clustering because it models persistence: one volatile day does not flip the label. Parameters are refitted every Friday by Baum–Welch (expectation–maximisation) on data up to \(\tau\), using the scaled forward–backward recursions</p>
+<div class="eq"><div class="m">$$\hat\alpha_t(l)=\frac{b_l(o_t)\sum_k\hat\alpha_{t-1}(k)a_{kl}}{c_t},\qquad \hat\beta_t(k)=\frac{\sum_l a_{kl}\,b_l(o_{t+1})\,\hat\beta_{t+1}(l)}{c_{t+1}},\qquad \gamma_t(k)\propto\hat\alpha_t(k)\hat\beta_t(k),$$</div><div class="n">(12)</div></div>
+<div class="eq"><div class="m">$$a_{kl}\leftarrow\frac{\sum_t\xi_t(k,l)}{\sum_t\sum_{l'}\xi_t(k,l')},\qquad \mu_k\leftarrow\frac{\sum_t\gamma_t(k)o_t}{\sum_t\gamma_t(k)},\qquad \varsigma_k^2\leftarrow\frac{\sum_t\gamma_t(k)(o_t-\mu_k)^2}{\sum_t\gamma_t(k)},$$</div><div class="n">(13)</div></div>
+<p>initialised at the quartiles of \(o\) so the same data always give the same fit, with states relabelled so that state 0 is the low-volatility one. The posterior at the final observation, \(p_\tau=\gamma_T(\text{turb})\), uses no future data because \(\hat\beta_T\equiv 1\). It drives a soft exposure dial,</p>
+<div class="eq"><div class="m">$$e(\tau)=1-(1-e_{\min})\,p_\tau,\qquad e_{\min}=0.4,$$</div><div class="n">(14)</div></div>
+<p>so a turbulent reading moves up to 60% of the portfolio into cash, which in lira earns the money-market rate. The model read the market as turbulent in [[turb_weeks]] of the [[weeks]] weeks, mainly February–April and June–July 2026 (Figure 10). Cost per fit: \(O(i\,T K^2)\) for \(i\) EM iterations.</p>
+
+<h2><span class="no">3.5</span>Weights: equal risk contribution with position and market limits</h2>
+<p>Mean–variance optimisation would rely on expected returns, which the data say are noise. Equal risk contribution (ERC) [2] asks instead that every position contribute the same share of portfolio variance:</p>
+<div class="eq"><div class="m">$$\mathrm{RC}_i(w)=w_i\,(\hat\Sigma w)_i,\qquad \sum_i\mathrm{RC}_i=w^\top\hat\Sigma w,\qquad \text{find } w>0,\ \mathbf 1^\top w=1:\ \ \frac{\mathrm{RC}_i}{w^\top\hat\Sigma w}=b_i=\frac1m\ \ \forall i .$$</div><div class="n">(15)</div></div>
+<p>It is solved by a damped multiplicative fixed point that keeps weights positive by construction (so long-only needs no constraint), started from inverse-volatility weights:</p>
+<div class="eq"><div class="m">$$w^{(k+1)}=\frac{w^{(k)}\odot\sqrt{b\oslash s^{(k)}}}{\mathbf 1^\top\big(w^{(k)}\odot\sqrt{b\oslash s^{(k)}}\big)},\qquad s^{(k)}_i=\frac{w^{(k)}_i(\hat\Sigma w^{(k)})_i}{w^{(k)\top}\hat\Sigma w^{(k)}} .$$</div><div class="n">(16)</div></div>
+<p>Iteration stops when \(\max_i|s_i-b_i|<10^{-9}\); on the 20-name shortlists it converges in [[erc_k]] iterations. If the error never falls below 0.02 within 500 iterations the solver returns inverse-volatility weights rather than a near-miss. A2, the price-only rung, uses inverse volatility \(w_i\propto 1/\sigma_i\), which ignores correlation entirely.</p>
+<p><b>Limits.</b> Let \(\mathcal M\) be a market's names in the shortlist, \(c=0.10\) the position cap and \(\bar c=0.75\) the market cap. Each market first receives the largest share that is simultaneously natural, legal and reachable, \(T_{\mathcal M}=\min\{\sum_{i\in\mathcal M}w_i,\ \bar c,\ |\mathcal M|\,c\}\), re-expanded toward full investment where another market has room. Inside a market the weights keep their ERC proportions \(p_i\) and are capped by <i>capped proportional allocation</i>:</p>
+<div class="eq"><div class="m">$$w_i=\min\{c,\ \lambda^\star p_i\},\qquad \lambda^\star:\ \sum_{i\in\mathcal M}\min\{c,\lambda^\star p_i\}=T_{\mathcal M}\quad(\text{bisection}),$$</div><div class="n">(17)</div></div>
+<p>names below 0.5% are dropped and the allocation re-solved; if \(|\mathcal M|\,c<T_{\mathcal M}\) every name is pinned at the cap and the remainder stays in cash. Nothing is ever renormalised upward. Finally all weights are multiplied by the exposure \(e(\tau)\). Section 5.3 shows why this matters: the archived version renormalised after capping and held single positions of up to [[arcW]].</p>
+<pre class="algo"><span class="kw">Algorithm 2</span>  TargetWeights(scores, Σ̂, e)                       <span class="cm"># optimizer.target_weights</span>
+  K ← top-20 of scores with a full 252-day return window
+  w ← ERC(Σ̂[K,K])                                         <span class="cm"># eq. (16): O(k·m²)</span>
+  <span class="kw">for each</span> market M: T_M ← min(Σ_{i∈M} w_i, 0.75, |M|·0.10)
+  <span class="kw">while</span> Σ T_M &lt; 1 <span class="kw">and</span> some market has room: grow T_M within its room
+  <span class="kw">for each</span> market M:
+      λ* ← bisection on Σ min(0.10, λ·p_i) = T_M            <span class="cm"># 80 halvings, O(m)</span>
+      w_i ← min(0.10, λ*·p_i); drop w_i &lt; 0.005 and re-solve
+  <span class="kw">return</span> e · w                                             <span class="cm"># the rest is cash</span></pre>
+
+<h2><span class="no">3.6</span>Trade sizer with no-trade bands</h2>
+<p>Without a band a momentum strategy over thousands of funds turns over most of the book every week. Let \(w^\star\) be the target and \(w^-\) the drifted holding at the fill. With band \(\beta=0.02\) and minimum order \(\mu=0.005\),</p>
+<div class="eq"><div class="m">$$g_i=w^\star_i-w^-_i,\qquad \Delta w_i = g_i\cdot\mathbb 1\Big[\big(|g_i|>\beta\ \wedge\ |g_i|>\mu\big)\ \vee\ \big(w^\star_i=0<w^-_i\big)\Big],$$</div><div class="n">(18)</div></div>
+<p>so a position is only adjusted when the gap is worth a round trip, and a fund that has left the top twenty is always sold in full. Turnover is \(\sum_i|\Delta w_i|\) and the cost is \(\sum_i\kappa_i|\Delta w_i|\). One consequence must be stated: a fund not yet held has \(g_i=w^\star_i\), so a <i>new</i> target below 2% is never sent. On the first decision [[f_notsent]] of the twenty targets were under the band and the book opened with [[f_bought]] funds, [[f_inv]] invested (Table 7).</p>
+<pre class="algo"><span class="kw">Algorithm 3</span>  PlanTrades(w*, w⁻, costs κ)                       <span class="cm"># trading.plan_trades — O(n)</span>
+  <span class="kw">for each</span> i in keys(w*) ∪ keys(w⁻):
+      g ← w*_i − w⁻_i
+      send ← (|g| &gt; β <span class="kw">and</span> |g| &gt; μ) <span class="kw">or</span> (w*_i = 0 <span class="kw">and</span> w⁻_i &gt; 0)
+      Δ_i ← g <span class="kw">if</span> send <span class="kw">else</span> 0
+  turnover ← Σ|Δ_i| ;  cost ← Σ κ_i |Δ_i| ;  w⁺ ← w⁻ + Δ
+  <span class="kw">return</span> w⁺, turnover, cost</pre>
+
+<h2><span class="no">3.7</span>Genetic parameter search</h2>
+<p>Nine parameters, each restricted to three to five values that can be defended before seeing a result, define a discrete space of [[ga_space]] combinations: momentum lookback {126, 189, 252}, skip {0, 10, 21}, volatility lookback {42, 63, 126}, penalty \(\lambda\) {0, 0.25, 0.5, 0.75, 1}, trend lookback {100, 150, 200}, holdings {10, 15, 20, 30}, position cap {6, 8, 10, 15%}, band {1, 2, 4%} and exposure floor {0.2, 0.4, 0.6, 1.0}. The fitness of a genome \(\theta\) is the information ratio against cash, charged for turnover:</p>
+<div class="eq"><div class="m">$$f(\theta)=\sqrt{52}\;\frac{\overline{R_k(\theta)-r_{c,k}}}{\operatorname{sd}\big(R_k(\theta)-r_{c,k}\big)}\;-\;0.015\sum_k\lVert\Delta w_k(\theta)\rVert_1 .$$</div><div class="n">(19)</div></div>
+<p>The search evaluates each genome by a full walk-forward backtest on 1 January – 30 May 2025 only, which ends before the first evaluated decision; a guard in <code>run_all.py</code> refuses to report tuned parameters whose window overlaps the evaluation period. The hand-chosen defaults are seeded into the initial population as a competitor.</p>
+<pre class="algo"><span class="kw">Algorithm 4</span>  GeneticSearch(P=14, G=7, elite=3, p_mut=0.2)       <span class="cm"># genetic.search — O(G·P·B)</span>
+  pop ← {defaults} ∪ {P−1 random genomes}
+  <span class="kw">for</span> g = 1..G:
+      evaluate f(θ) for every unevaluated θ                <span class="cm"># one in-sample backtest each</span>
+      sort pop by f
+      next ← top elite
+      <span class="kw">while</span> |next| &lt; P:
+          a, b ← two distinct parents from the better half
+          child ← uniform crossover(a, b) ; mutate each gene with prob. p_mut
+          next ← next ∪ {child}
+      pop ← next
+  freeze argmax f to _cache/frozen_params.json with window and timestamp</pre>
+<p>The frozen run made [[ga_eval]] backtest evaluations in about [[ga_min]] minutes. The winner reached in-sample fitness [[ga_fit]] against [[ga_base]] for the defaults; its out-of-sample behaviour is reported in Section 4.6.</p>
+
+<h2><span class="no">3.8</span>Complexity and measured runtime</h2>
+<p>For each self-implemented component Table 1 states the theoretical cost in its own input size, and <code>portfolio/bench_components.py</code> measures it while growing that input (best of five repeats on an Apple-silicon laptop). A power law \(t=c\cdot\text{size}^b\) is fitted on the upper half of each grid, where fixed per-call overhead no longer dominates; Figure 3 shows the curves.</p>
+[[TABLE_RUNTIME]]
+<p class="fig-cap" style="margin-top:-5pt"><b>Table 1.</b> Complexity and measured runtime of the self-implemented components.</p>
+<figure>[[SVG_FIG_RUNTIME]]<div class="fig-cap"><b>Figure 3.</b> Measured runtime against input size on log–log axes. (a) The trade sizer is linear (b ≈ 1); the ranking engine is linear plus a constant: a 32-fold larger universe costs about 3× more because slicing the panel window is a fixed cost. (b) Ledoit–Wolf grows as m² at fixed T, one ERC iteration as m² once m exceeds about 1,000 (below that the matrix–vector product is cheaper than the Python loop around it), and Baum–Welch is exactly linear in T.</div></figure>
+<p>The measured exponents agree with theory where the dominant term is large enough to see: trade sizer [[rt_trade]], Baum–Welch [[rt_hmm]], Ledoit–Wolf [[rt_lw]], one ERC iteration [[rt_erc]] (above 2 because the matrices leave the processor cache). The ranking engine's fitted [[rt_rank]] is below one because the fixed cost of slicing a 273-row window dominates up to roughly 1,600 funds; the affine model \(t=a+c\,n\) fits it closely. In the actual decision \(m\le 20\), so the covariance and ERC steps cost well under a millisecond (an ERC solve on 20 names takes [[erc20]] ms) and one full weekly decision is dominated by the ranking scan and the HMM fit, about 0.1 s over the full universe. A whole 77-week backtest takes seconds; the genetic search costs one backtest per genome.</p>
+
+<!-- ===================================================================== 4 -->
+<h1><span class="no">4</span>Historical validation and strategy extension</h1>
+<h2><span class="no">4.1</span>Protocol: rolling, point-in-time validation</h2>
+<figure>[[SVG_FIG_TIMELINE]]<div class="fig-cap"><b>Figure 4.</b> Windows. Signals need 273 days of history; parameters were searched only on January–May 2025 and frozen; the [[weeks]] weekly decisions from 6 June 2025 to 20 November 2026 were evaluated once, with orders filled one trading day later.</div></figure>
+<p>Each of the [[weeks]] decisions is made by the same loop: build <code>AsOf(τ)</code>, recompute the universe, score, estimate, read the regime, size, apply the band, fill at \(\tau^+\), charge costs and drift the book to the next fill. Nothing is fitted once on the whole sample: the HMM and the covariance are re-estimated every week from data up to \(\tau\), and a fund that had not listed yet is simply absent.</p>
+<div class="callout"><b class="t">Test: a run cut at a fill day reproduces every earlier decision</b>
+<code>verify_portfolio.py</code> truncates the price panel at a fill day (16 March 2026), so no later row exists, reruns the whole walk-forward, and requires every decision up to the cut to be identical to the full-panel run. It reports 41 decisions with a maximum weight difference of exactly 0 and an equity difference of ₺0. The first version of this test failed by a few lira: the cash basket had been selected on the whole window. That was fixed (Section 2.4) and the test now runs with the 40 other model checks before any number is quoted. The same mechanism lets anyone reproduce a single week from only the data that existed that week (Section 6).</div>
+
+<h2><span class="no">4.2</span>Strategies and the two required benchmarks</h2>
+<figure>[[SVG_FIG_LADDER]]<div class="fig-cap"><b>Figure 5.</b> The strategy ladder. Each rung adds exactly one idea to the one below it, sees the same data, pays the same costs and trades on the same calendar, so a difference between rungs can be attributed to that idea.</div></figure>
+<p>The two required equal-weight benchmarks are <b>A0</b>, an equal-weight buy-and-hold of the first decision's twenty highest-ranked funds that never trades again, and <b>A1</b>, the same weekly top-twenty shortlist held in equal weights, rebalanced weekly and subject to the same caps, band and costs. <b>A2</b> is the required price-only strategy: the ranking engine, inverse-volatility weights and the band. <b>A3</b> adds the three extensions — Ledoit–Wolf shrinkage, ERC and the HMM exposure dial — and is the strategy whose weekly allocations are announced. <b>A4</b> is A3 with the parameters frozen by the genetic search. Cash, BIST 100 and the S&amp;P 500 in lira are reported alongside.</p>
+
+<h2><span class="no">4.3</span>Results</h2>
+[[TABLE_RESULTS_TRY]]
+[[TABLE_RESULTS_USD]]
+<p class="fig-cap" style="margin-top:-5pt"><b>Tables 2–3.</b> Walk-forward results, 6 June 2025 – 23 November 2026, ₺1,000,000 (or the dollar equivalent), costs and the one-day lag included. "Over cash" is equation (1); Sharpe is computed on weekly returns in excess of cash and annualised with √52; turnover is the sum of one-way weekly turnover.</p>
+<figure>[[SVG_FIG_EQUITY]]<div class="fig-cap"><b>Figure 6.</b> Growth of one unit at each weekly fill. In lira (a) the dashed cash line rises almost as steeply as the strategies; BIST 100 returned [[xu100]] and the S&amp;P 500 in lira [[gspc]] over the same period, both below cash.</div></figure>
+<figure>[[SVG_FIG_EXCESS]]<div class="fig-cap"><b>Figure 7.</b> Annual return over cash, the quantity that matters. Zero is cash. The last bar reruns A3 with its largest contributor removed from the universe.</div></figure>
+<p><b>Against the benchmarks.</b> In lira A3 earned [[a3Toc]] a year over cash, against [[a1Toc]] for the weekly equal-weight benchmark A1 and [[a0Toc]] for the buy-and-hold benchmark A0. A0 loses to cash in both regimes: the funds that ranked highest in June 2025 did not keep doing so, which is exactly why a weekly decision is needed. In dollars A3 earned [[a3Uoc]] a year over cash; A1 earned more ([[a1Uoc]]) with higher risk, and A0 again lost ([[a0Uoc]]). Every rung that rebalances clears cash in both regimes; among the untuned rungs A3 has the best Sharpe ratio in both (Sharpe [[a3Tsh]] in lira and [[a3Ush]] in dollars).</p>
+<p><b>The size of the claim.</b> In lira most of the nominal return is the interest rate: A3's CAGR of [[a3T]] is [[a3Toc]] above a [[rfT]] money-market rate. Costs of [[a3Tcost]] over the window — about a quarter of the cumulative excess over cash — are not a rounding error, and the band is what keeps them from roughly doubling. Over the [[weeks]] weeks the lira book averaged [[avg_tr]] in Turkish funds, [[avg_us]] in US ETFs and [[avg_cash]] in cash, with about [[avg_pos]] positions.</p>
+
+<h2><span class="no">4.4</span>Price-only (A2) against extended (A3) under identical conditions</h2>
+<p>A2 and A3 share the universe, the ranking, the calendar, the band, the costs and the execution lag; they differ only in shrinkage, ERC and the regime dial. In lira A3 improved on A2 on every measure: [[a3Toc]] against [[a2Toc]] a year over cash, Sharpe [[a3Tsh]] against [[a2Tsh]], maximum drawdown [[a3Tdd]] against [[a2Tdd]], and lower costs ([[a3Tcost]] against [[a2Tcost]]). In dollars A3 again earned more ([[a3Uoc]] against [[a2Uoc]]) with a much shallower drawdown ([[a3Udd]] against [[a2Udd]]). Figure 8 shows where the difference comes from: the regime dial cut exposure during the turbulent spring of 2026, and ERC spread risk across the shortlist instead of letting the most volatile names dominate.</p>
+<figure>[[SVG_FIG_DRAWDOWN]]<div class="fig-cap"><b>Figure 8.</b> Drawdown from the running peak for A1, A2 and A3. The extended strategy's drawdowns are consistently the shallowest in both regimes.</div></figure>
+
+<h2><span class="no">4.5</span>Is the ranking real? Signal significance</h2>
+<p>The engine forecasts an ordering, so its accuracy is measured by the weekly rank information coefficient, \(\mathrm{IC}_\tau=\operatorname{corr}_{\text{Spearman}}\big(S_i(\tau),\ r_i(\tau\to\tau')\big)\), over all funds that clear both gates, and by the top-minus-bottom quintile spread. Consecutive ICs are correlated because the same funds stay highly ranked, so the t-statistic uses a Newey–West standard error [3] with Bartlett weights and \(L=\lfloor4(T/100)^{2/9}\rfloor\) lags,</p>
+<div class="eq"><div class="m">$$t_{\text{NW}}=\frac{\overline{\mathrm{IC}}}{\sqrt{\hat\Omega/T}},\qquad \hat\Omega=\hat\gamma_0+2\sum_{\ell=1}^{L}\Big(1-\frac{\ell}{L+1}\Big)\hat\gamma_\ell,\qquad Z=\frac{t_{\text{TR}}+t_{\text{US}}}{\sqrt2},$$</div><div class="n">(20)</div></div>
+<p>and the two universes — independent populations of funds — are combined with Stouffer's method.</p>
+[[TABLE_SIG]]
+<p class="fig-cap" style="margin-top:-5pt"><b>Table 4.</b> Weekly signal quality over the evaluation window. Bootstrap intervals use 4-week blocks.</p>
+<p>The rank correlation is positive in both markets, significant in the US alone (t = [[icUt]]) and significant when the two are combined (z = [[icZ]], one-sided p = [[icP]]). The quintile spread, which is closer to what the strategy trades, is positive in the US but not in Türkiye, and the combined test is not significant (p = [[spP]]). The honest reading is that the score orders funds slightly better than chance, but this sample cannot show a spread that could be traded on its own.</p>
+
+<h2><span class="no">4.6</span>Robustness, parameter search and volatility models</h2>
+<p><b>One fund.</b> Attributing the lira gain to positions shows that <b>[[topKey]]</b> ([[topName]]) contributed [[topShare]] of A3's profit; its twelve-month momentum on the last decision read above +5,000% at 121% volatility. Rerunning the identical strategy with this one fund removed from the universe leaves A3 at [[robTtot]] in total — <b>[[robT]] a year relative to cash</b> in lira and [[robU]] in dollars. The fund was selected by the rule, not by hand, and it is not removed after the fact, because removing a winner already known to have won would be its own form of look-ahead. But the excess return is concentrated, and one 77-week path cannot say whether the rule would find the next such fund.</p>
+<p><b>Genetic search.</b> Table 5 compares the frozen winner with the defaults. The search beat the defaults inside its window and, out of sample, A4 earned [[a4Toc]] a year over cash in lira and [[a4Uoc]] in dollars — less than the untuned A3 in both. Its genome switched off the volatility penalty and the regime dial (exposure floor 1.0) and chose the widest band: settings that pay in a rising window. A search that wins in-sample and loses out of sample is a measurement of overfitting, and it is the most useful thing the search produced. The search was frozen on 1 December 2026 and not rerun after the later cash-basket and hurdle corrections; it affects only A4.</p>
+[[TABLE_GA]]
+<p class="fig-cap" style="margin-top:-5pt"><b>Table 5.</b> GA winner against the hand-chosen defaults, in its search window and out of sample.</p>
+<div class="grid2"><div>
+<p><b>Volatility forecasting.</b> Because volatility, not direction, carries memory, three models forecast five-day realised variance for 40 funds, trained to 30 June 2026 and scored out of sample on QLIKE, \(\mathrm{QLIKE}=\log\hat\sigma^2+\sigma^2/\hat\sigma^2\), the loss that is robust to noise in the realised proxy. The one-parameter EWMA wins on QLIKE ([[vol_ewma]] against [[vol_garch]] for GARCH(1,1) and [[vol_gru]] for a GRU network); with about a hundred independent weekly observations the recurrent model has nothing to learn that it cannot overfit. This is why the risk inputs of the strategy are simple trailing estimates.</p>
+</div><div>[[TABLE_VOL]]<p class="fig-cap" style="margin-top:-5pt"><b>Table 6.</b> Out-of-sample five-day variance forecasts.</p>[[SVG_FIG_GA]]<div class="fig-cap"><b>Figure 9.</b> GA fitness by generation, in-sample.</div></div></div>
+
+<!-- ===================================================================== 5 -->
+<h1><span class="no">5</span>Weekly allocations, documented changes and strategy evolution</h1>
+<h2><span class="no">5.1</span>Weekly allocations</h2>
+<p>For every one of the [[weeks]] Fridays the repository contains an allocation file, <code>announcements/&lt;date&gt;.json</code>, generated by <code>portfolio/announce.py --all</code>. Each file records the configuration and code hashes that produced it, the regime reading, the cash hurdle, the number of eligible and qualifying funds, all twenty targets with rank, excess momentum, volatility, target weight, weight held going in, the order sent and the weight after the fill, every exit, and the resulting turnover, cost and portfolio value. <code>announcements/README.md</code> indexes them and <code>weekly_allocations.csv</code> holds the same data in one table.</p>
+<figure>[[SVG_FIG_REGIME]]<div class="fig-cap"><b>Figure 10.</b> (a) The HMM's probability of the turbulent state and the resulting exposure at each decision. (b) Composition of the book after each fill: the regime dial, not a change of funds, is what moved the portfolio into cash.</div></figure>
+<h3>The first allocation — Friday 6 June 2025</h3>
+<p>The cash hurdle over the momentum window was [[f_hurdle]]; [[f_clear]] of [[f_elig]] eligible funds cleared it and the trend gate. The regime was calm, so exposure was 100%. Equal risk contribution gave five Turkish money-market and short-bond funds with volatility near 0.02 the full 10% each (US:SHLD was also capped), while the top-ranked fund, US:MSTY at 0.77 volatility, received 2.5%, and the second-ranked TR:NAU, with a 1.18% target, was not bought at all. [[f_notsent]] targets under 2% were not sent, so the book opened with [[f_bought]] positions, [[f_inv]] invested.</p>
+[[TABLE_FIRST]]
+<p class="fig-cap" style="margin-top:-5pt"><b>Table 7.</b> First allocation (A3, lira). Excess is twelve-month momentum (skipping one month) over the cash hurdle; σ is annualised volatility.</p>
+<h3>The last allocation — Friday 20 November 2026</h3>
+<p>The HMM read the market as turbulent (P = [[l_p]]), so exposure sat at its 40% floor. The hurdle was [[l_hurdle]]; [[l_clear]] of [[l_elig]] funds qualified. Eleven of the twelve Turkish holdings are money-market funds that cleared the hurdle by a few points with almost no volatility, which ERC rewards. Three positions that left the top twenty were sold; [[l_notsent]] new targets were below the band. After the Monday fill the book held [[l_pos]] positions: [[l_tr]] in Turkish funds, [[l_us]] in one US ETF and [[l_cash]] in cash, worth ₺[[l_eq]].</p>
+[[TABLE_LAST]]
+<p class="fig-cap" style="margin-top:-5pt"><b>Table 8.</b> Last allocation (A3, lira).</p>
+
+<h2><span class="no">5.2</span>Documented changes</h2>
+<p>The repository's <code>CHANGELOG.md</code> lists every version with what changed, in which file, why, and the effect on results. The original weekly submissions are kept unedited in <code>submissions/</code>. The changes that altered the algorithm or its numbers are listed in Table 9.</p>
+<table class="num small"><thead><tr><th class="l">version</th><th class="l">change</th><th class="l">where</th><th class="l">effect</th></tr></thead><tbody>
+<tr><td class="l">v1–v3 (Oct)</td><td class="l">retrievers for both universes, dashboard, theme layer, TEFAS redenomination detection</td><td class="l mono">retriever/, web/</td><td class="l">data layer only</td></tr>
+<tr><td class="l">13 Nov</td><td class="l">returns from adjusted close, partial final sessions dropped</td><td class="l mono">retriever/normalize.py</td><td class="l">distributing funds no longer understated</td></tr>
+<tr><td class="l">v4 (30 Nov)</td><td class="l">algorithm A0–A4, walk-forward engine, verification suites, Submissions 3–4</td><td class="l mono">portfolio/</td><td class="l">archived starting strategy</td></tr>
+<tr><td class="l">v5</td><td class="l">TEFAS NAV dates were one day early (Sunday rows)</td><td class="l mono">portfolio/data.py</td><td class="l">78 of 78 decisions on Fridays</td></tr>
+<tr><td class="l">v5</td><td class="l">position cap re-expanded by a final renormalisation</td><td class="l mono">optimizer._cap_within</td><td class="l">largest position [[arcW]] → 10% at target</td></tr>
+<tr><td class="l">v5</td><td class="l">US history began Oct 2024; refreshed from Nov 2023; 171 split series rebuilt, split repair added</td><td class="l mono">retriever/backfill_history.py, clean.py</td><td class="l">US eligible on first decision: 0 → 1,247</td></tr>
+<tr><td class="l">v5</td><td class="l">funds below 10% of their peak excluded point-in-time</td><td class="l mono">data.AsOf.eligible</td><td class="l">collapsing NAVs never selected</td></tr>
+<tr><td class="l">v5</td><td class="l">GA window moved to Jan–May 2025, overlap guard</td><td class="l mono">run_ga.py, run_all.py</td><td class="l">A4 is now out of sample</td></tr>
+<tr><td class="l">v5</td><td class="l">cash hurdle was 0% on the first decision (no history before start)</td><td class="l mono">cash.cash_index(lead=300)</td><td class="l">first-decision qualifiers 1,579 → [[f_clear]]</td></tr>
+<tr><td class="l">v5</td><td class="l">cash basket chosen before the first decision, then fixed</td><td class="l mono">cash.basket_keys</td><td class="l">cash [[orig_rf]] → [[rfT]]; truncation test exact</td></tr>
+<tr><td class="l">v5</td><td class="l">configuration file, weekly allocation files, single-week reproduction, component benchmarks, archive comparison</td><td class="l mono">config.json, announce.py, bench_components.py, archive_compare.py</td><td class="l">reproducibility</td></tr>
+</tbody></table>
+<p class="fig-cap" style="margin-top:-5pt"><b>Table 9.</b> Change log summary.</p>
+
+<h2><span class="no">5.3</span>Archived starting strategy against the evolving strategy</h2>
+<p>The archived strategy is the code behind Submissions 3 and 4, kept unchanged in <code>archive/v4-2026-11-30/</code> (git commit <code>9f7eecb5</code>). Run on the data it was originally run on, it reproduces the submitted table to the last digit — A3 at [[orig_a3]] a year against cash at [[orig_rf]] — so the original submission is itself reproducible. To isolate the effect of the code changes, <code>portfolio/archive_compare.py</code> runs the archived and the current code on the <i>same</i> current panel, window and budget:</p>
+[[TABLE_ARCHIVE]]
+<p class="fig-cap" style="margin-top:-5pt"><b>Table 10.</b> Archived v4 against evolving [[ver]], identical data. Each version is measured against its own cash series.</p>
+<figure>[[SVG_FIG_ARCHIVE]]<div class="fig-cap"><b>Figure 11.</b> A3 under the archived and the evolving code on identical data.</div></figure>
+<p>On identical data the evolving A3 earns slightly more in lira ([[evoT]] against [[arcT]] a year) and slightly less in dollars, but the important differences are in what it is allowed to hold: the archived code's largest A3 position reached [[arcW]] against a 10% limit, because capped weights were renormalised upward; the evolving code's largest executed position is [[evoW]] (a 10% target plus drift inside the band). The corrections made the strategy obey its own rules; they did not make it more profitable, and the conclusions — narrow excess over cash in lira, a larger one in dollars, concentration in one fund — are the same under both versions. A2 and A1 are a little weaker under the evolving code, mainly because cash is now measured on a basket chosen in advance.</p>
+
+<h2><span class="no">5.4</span>Interpretation: gains, losses and limitations</h2>
+<p><b>Where the gains came from.</b> In lira, from three sources in decreasing order: the money-market rate earned on uninvested cash (the regime dial held 40–60% in cash for much of 2026); a small number of very large winners, above all [[topKey]]; and the risk management — the hurdle, the volatility penalty, ERC and the dial — which kept drawdowns markedly shallower than those of the equal-weight benchmark ([[a3Tdd]] against [[a1Tdd]] in lira, [[a3Udd]] against [[a1Udd]] in dollars). In dollars, where cash pays little, the same rules produced a larger and broader excess.</p>
+<p><b>Where it lost.</b> The buy-and-hold benchmark lost to cash in both regimes. Weekly costs consumed about a quarter of A3's cumulative excess. The skip-month in the momentum signal means a fund keeps its rank for up to a month after a collapse begins; two Turkish funds (TR:PBR, TR:PHE) that collapsed in September 2026 had already been trimmed from about 8% to about 1% each in mid-August, but the remaining 1% was held inside the band until they left the top twenty in early September.</p>
+<p><b>Limitations.</b> (i) One path of 77 weeks: the signal's spread is not significant and the result depends on one fund. (ii) Survivorship: funds that closed before the data were collected are absent. (iii) TEFAS settlement lags (valör), exit fees and withholding tax are not modelled. (iv) The per-market limit is enforced on targets; drift inside the band let the executed market share reach [[evoM]]. (v) The volatility penalty favours money-market funds that match cash with no risk, so in high-rate periods the portfolio converges toward cash-like holdings. (vi) Data cleaning is applied to the stored history as a whole, as a data vendor's restatement would be; it rescales prices but cannot change any return. (vii) The genetic search was not repeated after the final cash corrections.</p>
+
+<!-- ===================================================================== 6 -->
+<h1><span class="no">6</span>Code reproducibility</h1>
+<div class="callout blue"><b class="t">Links</b>Repository (code, data, configuration, allocations, archive): <a href="https://github.com/MertGoker/ETF-Terminal">https://github.com/MertGoker/ETF-Terminal</a><br>Live dashboard (fund explorer and the Algorithm page with these results): <a href="https://etf-terminal.vercel.app">https://etf-terminal.vercel.app</a></div>
+<p>The submission contains the Python source, the pinned dependencies (<code>requirements.txt</code>), the configuration (<code>portfolio/config.json</code>, verified against the code defaults by a check), the archived version (<code>archive/</code>), the [[weeks]] weekly allocation files (<code>announcements/</code>), the change log (<code>CHANGELOG.md</code>), step-by-step instructions (<code>REPRODUCE.md</code>) and the full price data (<code>web/data/</code>, about 220 MB of public Yahoo Finance and TEFAS prices). <code>RETRIEVAL.md</code> explains how to download the data again from the original sources.</p>
+<h3>Environment</h3>
+<pre>git clone https://github.com/MertGoker/ETF-Terminal.git &amp;&amp; cd ETF-Terminal
+python3.11 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt          <span class="cm"># numpy 2.4.6, pandas 3.0.3, scipy 1.17.1, scikit-learn 1.9.0, matplotlib, torch</span></pre>
+<h3>Full run</h3>
+<pre>./reproduce.sh --skip-ga     <span class="cm"># ~10 minutes, keeps the frozen GA parameters</span>
+./reproduce.sh               <span class="cm"># adds the genetic search, ~1.5 hours more</span></pre>
+<p>The script runs, in order: panel build, data checks (25), model checks (41, including the truncation test), runtime benchmarks, optional genetic search, the strategy comparison, significance tests, component benchmarks, the weekly allocation files, the archive comparison, the dashboard export and the report figures. It stops at the first failure.</p>
+<h3>Reproducing one historical benchmark comparison</h3>
+<pre>python3 portfolio/build_panel.py
+python3 portfolio/run_all.py
+<span class="cm"># prints Tables 2–3: A0 and A1 (the two equal-weight benchmarks), A2, A3, A4, cash,
+# BIST 100 and the S&amp;P 500, in lira and in dollars; writes portfolio/_cache/results.json</span></pre>
+<p>Expected output for the lira regime: cash [[rfT]] a year; A3 total [[a3Ttot]], [[a3Toc]] a year over cash; A1 [[a1Toc]]; A0 [[a0Toc]].</p>
+<h3>Reproducing one weekly allocation from the data available that week</h3>
+<pre>python3 portfolio/announce.py --date 2026-11-20
+<span class="cm"># cuts the panel at that week's fill day (23 Nov 2026) so no later price exists,
+# reruns the walk-forward from 6 Jun 2025 with config [[ver]], prints the allocation
+# and compares it with announcements/2026-11-20.json  →  "MATCH"</span></pre>
+<p>Any Friday in the window can be given. The command prints the code and configuration hashes; the stored file carries the hashes that produced it. For an exact rerun of the <i>archived</i> code on its own data, <code>archive/README.md</code> gives the two commands (<code>git archive 9f7eecb5</code> and its <code>run_all.py</code>), whose output is stored next to it.</p>
+
+<!-- ===================================================================== 7 -->
+<h2><span class="no">7</span>Conclusions</h2>
+<p>The project produced a weekly allocation system whose every decision can be regenerated from the data that existed that week, and whose components — a ranking engine, Ledoit–Wolf shrinkage, an equal-risk-contribution solver, a Baum–Welch regime model, a banded trade sizer and a genetic search — are implemented, analysed and timed individually.</p>
+<p>The evidence supports three findings. First, measured against the correct bar the extended strategy beat cash in both currencies after costs and a one-day lag ([[a3Toc]] a year in lira, [[a3Uoc]] in dollars), and it improved on the price-only version under identical conditions, mostly through lower drawdowns. Second, the ranking carries a small but statistically significant signal (p = [[icP]]), yet not a significant tradeable spread. Third, the lira excess depends on one fund, and the parameter search overfit its window. A larger evaluation sample — the single most valuable improvement — and measuring the signal in cash units would be the next steps.</p>
+
+<h2>References</h2>
+<ol style="font-size:8.8pt">
+<li>O. Ledoit and M. Wolf, "Honey, I shrunk the sample covariance matrix," <i>Journal of Portfolio Management</i>, 30(4), 2004.</li>
+<li>S. Maillard, T. Roncalli and J. Teïletche, "The properties of equally weighted risk contribution portfolios," <i>Journal of Portfolio Management</i>, 36(4), 2010.</li>
+<li>W. K. Newey and K. D. West, "A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix," <i>Econometrica</i>, 55(3), 1987.</li>
+<li>L. R. Rabiner, "A tutorial on hidden Markov models and selected applications in speech recognition," <i>Proceedings of the IEEE</i>, 77(2), 1989.</li>
+<li>N. Jegadeesh and S. Titman, "Returns to buying winners and selling losers," <i>Journal of Finance</i>, 48(1), 1993.</li>
+<li>T. Bollerslev, "Generalized autoregressive conditional heteroskedasticity," <i>Journal of Econometrics</i>, 31(3), 1986.</li>
+<li>A. J. Patton, "Volatility forecast comparison using imperfect volatility proxies," <i>Journal of Econometrics</i>, 160(1), 2011.</li>
+<li>D. E. Goldberg, <i>Genetic Algorithms in Search, Optimization and Machine Learning</i>, Addison-Wesley, 1989.</li>
+</ol>
+
+<h2>Appendix A — Configuration ([[ver]], sha256 [[cfg]])</h2>
+<table class="num small"><tbody>
+<tr><td class="l">windows</td><td class="l">evaluation 2025-06-01 → 2026-11-27; search 2025-01-01 → 2025-05-30</td></tr>
+<tr><td class="l">portfolio</td><td class="l">₺1,000,000, TRY base, decision Friday, fill next trading day</td></tr>
+<tr><td class="l">universe</td><td class="l">≥ 252 observations; US ADV ≥ 50,000; no leveraged/inverse; no serbest/özel funds; ≥ 10% of running peak</td></tr>
+<tr><td class="l">signal</td><td class="l">momentum 252 days skipping 21; volatility 63 days; λ = 0.5; trend MA 200; cash hurdle on</td></tr>
+<tr><td class="l">weights</td><td class="l">20 names; ERC; cap 10% per fund, 75% per market; minimum 0.5%</td></tr>
+<tr><td class="l">regime</td><td class="l">2-state Gaussian HMM, 21-day volatility feature, 500-day history, e<sub>min</sub> = 0.4</td></tr>
+<tr><td class="l">trading</td><td class="l">band 2%; minimum order 0.5%; exits always executed</td></tr>
+<tr><td class="l">costs</td><td class="l">US 5 + 4 + 15 bp; TEFAS 10 bp; one way, on traded value</td></tr>
+<tr><td class="l">cash</td><td class="l">TR money-market basket and US T-bill ETFs, chosen on 300 days before the start; hurdle history 300 days</td></tr>
+</tbody></table>
+<h2>Appendix B — Repository map</h2>
+<table class="num small"><tbody>
+<tr><td class="l mono">retriever/</td><td class="l">downloaders for Yahoo Finance and TEFAS; normalisation; reference series</td></tr>
+<tr><td class="l mono">web/data/</td><td class="l">stored prices, one JSON file per fund (the dataset)</td></tr>
+<tr><td class="l mono">portfolio/data.py, clean.py, cash.py</td><td class="l">point-in-time panel and AsOf view; repairs; cash benchmark</td></tr>
+<tr><td class="l mono">portfolio/signals.py, covariance.py, regime.py, optimizer.py, trading.py, genetic.py</td><td class="l">the six self-implemented components</td></tr>
+<tr><td class="l mono">portfolio/backtest.py, strategies.py, metrics.py</td><td class="l">walk-forward engine, A0–A4, performance measures</td></tr>
+<tr><td class="l mono">portfolio/run_all.py, significance.py, robustness.py, volatility.py</td><td class="l">validation, significance, robustness, volatility models</td></tr>
+<tr><td class="l mono">portfolio/announce.py, archive_compare.py, bench_*.py</td><td class="l">weekly allocations, version comparison, runtime</td></tr>
+<tr><td class="l mono">portfolio/verify_data.py, verify_portfolio.py</td><td class="l">25 + 41 checks; must pass before any number is quoted</td></tr>
+<tr><td class="l mono">announcements/, archive/, submissions/</td><td class="l">weekly allocations; archived v4; original submissions (unedited)</td></tr>
+<tr><td class="l mono">report/</td><td class="l">figure and report builders; this PDF</td></tr>
+</tbody></table>

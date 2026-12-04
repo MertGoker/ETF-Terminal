@@ -1,0 +1,63 @@
+{
+  "_about": "Every parameter the reported results depend on. Read by portfolio/config.py; verify_portfolio.py checks that it agrees with the defaults in the code, so the two cannot drift apart silently.",
+  "version": "v5",
+  "window": {
+    "backtest_start": "2025-06-01",
+    "backtest_end": "2026-11-27",
+    "search_start": "2025-01-01",
+    "search_end": "2025-05-30"
+  },
+  "portfolio": {
+    "base_currency": "TRY",
+    "budget": 1000000.0,
+    "decision_weekday": "Friday",
+    "execution_lag_days": 1
+  },
+  "universe": {
+    "min_history": 252,
+    "min_adv": 50000.0,
+    "markets": ["US", "TR"],
+    "exclude_leveraged": true,
+    "investable_only": true,
+    "cov_lookback": 252
+  },
+  "signal": {
+    "mom_lookback": 252,
+    "mom_skip": 21,
+    "vol_lookback": 63,
+    "trend_lookback": 200,
+    "vol_penalty": 0.5,
+    "use_trend_gate": true,
+    "rf_hurdle": true,
+    "cash_relative": false,
+    "min_obs_ratio": 0.8
+  },
+  "weights": {
+    "n_hold": 20,
+    "max_weight": 0.10,
+    "min_weight": 0.005,
+    "max_per_market": 0.75,
+    "cash_floor": 0.0
+  },
+  "regime": {
+    "min_exposure": 0.4
+  },
+  "trading": {
+    "band": 0.02,
+    "min_trade": 0.005,
+    "exit_band": 0.0
+  },
+  "costs_bps": {
+    "commission_bps_us": 5.0,
+    "spread_bps_us": 4.0,
+    "commission_bps_tr": 10.0,
+    "spread_bps_tr": 0.0,
+    "fx_spread_bps": 15.0
+  },
+  "cash": {
+    "hurdle_lead_days": 300,
+    "basket_select_rows": 300,
+    "tr_basket_max_vol": 0.03,
+    "usd_cash_etfs": ["BIL", "BILS", "SGOV", "SHV", "TBIL", "XBIL", "USFR", "CLIP", "OBIL"]
+  }
+}

@@ -81,17 +81,74 @@ def money_market_keys(book, start=None, end=None, max_vol: float = MAX_VOL,
     return keep
 
 
+# Panel rows of cash history a hurdle needs before the first decision: the
+# momentum window is 252 + 21 rows, plus slack for holidays.
+HURDLE_LEAD = 300
+
+# Panel rows, ending the day before `start`, on which the basket is chosen.
+SELECT_ROWS = 300
+
+
+def _row_before(book, when):
+    idx = book.prices.index
+    t0 = pd.Timestamp(when)
+    if idx.tz is not None and t0.tz is None:
+        t0 = t0.tz_localize(idx.tz)
+    return int(idx.searchsorted(t0))
+
+
+def basket_keys(book, start=None, end=None, market: str = "TR") -> list[str]:
+    """
+    The funds that make up cash, chosen *before* the period they price.
+
+    Selection looks only at the SELECT_ROWS panel rows that end the day
+    before `start`: a fund qualifies if it priced through that window, never
+    fell 2% in a day and stayed under the volatility ceiling. The basket is
+    then held fixed for the whole period. Choosing it on [start, end]
+    instead -- as the first version did -- lets a fund's *later* behaviour
+    decide whether its earlier returns count as cash, which is look-ahead:
+    one Turkish money-market fund that misbehaved after 23 November 2026
+    changed the hurdle a week earlier, and a run cut at that date disagreed
+    with the full run.
+    """
+    if start is None:
+        return money_market_keys(book, None, end, market=market)
+    i = _row_before(book, start)
+    idx = book.prices.index
+    if i == 0:
+        return money_market_keys(book, start, end, market=market)
+    lo = str(idx[max(0, i - SELECT_ROWS)].date())
+    hi = str(idx[i - 1].date())
+    return money_market_keys(book, lo, hi, market=market)
+
+
 def cash_index(book, start=None, end=None, budget: float = 1.0,
-               market: str = "TR") -> pd.Series:
+               market: str = "TR", lead: int = 0) -> pd.Series:
     """
     An equal-weighted, daily-rebalanced index of those funds.
 
     Daily rebalancing of near-identical instruments is harmless and keeps
     the series from drifting toward whichever fund did best.
+
+    The basket comes from `basket_keys`: chosen on data that ends before
+    `start` and then held fixed, so nothing after a decision date can change
+    the cash series that decision was measured against.
+
+    `lead` extends the series that many panel rows *before* `start`. Use it for anything that is
+    fed to a strategy as a hurdle: the hurdle is "what cash returned over
+    the momentum window", and a series that begins on the first decision
+    date has no window behind it. Without the lead the hurdle was 0% on
+    the first decision and only reached the full rate a year later.
+    Benchmarks and `annualised` keep lead=0, so the reported cash return
+    is still measured over the backtest window alone.
     """
-    keys = money_market_keys(book, start, end, market=market)
+    keys = basket_keys(book, start, end, market=market)
     if not keys:
         return pd.Series(dtype="float64")
+    if lead and start is not None:
+        idx = book.prices.index
+        # as a date string, so it slices like the `end` it is paired with
+        start = str(idx[max(0, _row_before(book, start) - lead)].date())
     px = book.prices.loc[slice(start, end), keys].ffill()
     r = px.pct_change().mean(axis=1).fillna(0.0)
     return ((1.0 + r).cumprod() * budget).rename("CASH")
@@ -110,7 +167,7 @@ def annualised(idx: pd.Series) -> float:
 
 
 def describe(book, start=None, end=None, market: str = "TR") -> dict:
-    keys = money_market_keys(book, start, end, market=market)
+    keys = basket_keys(book, start, end, market=market)
     idx = cash_index(book, start, end, market=market)
     if idx.empty:
         return {"funds": 0}

@@ -22,7 +22,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from portfolio.backtest import run_backtest  # noqa: E402
-from portfolio.cash import annualised, cash_daily_returns, cash_index  # noqa: E402
+from portfolio.cash import HURDLE_LEAD, annualised, cash_daily_returns, cash_index  # noqa: E402
 from portfolio.covariance import condition_number, ledoit_wolf  # noqa: E402
 from portfolio.data import PriceBook  # noqa: E402
 from portfolio.optimizer import (WeightParams, equal_risk_contribution,  # noqa: E402
@@ -43,7 +43,7 @@ def check(name, ok, detail=""):
 book = PriceBook.load()
 AT = "2026-09-25"
 view = book.as_of(AT)
-cidx = cash_index(book, "2025-06-01", "2026-11-27", budget=1.0, market="TR")
+cidx = cash_index(book, "2025-06-01", "2026-11-27", budget=1.0, market="TR", lead=HURDLE_LEAD)
 
 # --------------------------------------------------------------------------
 print("\n=== signals ===")
@@ -69,6 +69,13 @@ check("risk-free hurdle actually binds", 0 < cleared < len(sc),
       f"{cleared}/{len(sc)} cleared a 36% hurdle")
 check("hurdle rejects everything below cash",
       bool((sc.dropna(subset=["score"])["excess"] > 0).all()))
+# The hurdle is cash over the momentum window. A cash series that starts
+# on the first decision has no window behind it, which left the hurdle at
+# 0% on 6 Jun 2025 and below the real rate for the next twelve months.
+first = book.as_of(book.decision_dates("2025-06-01", "2026-11-27")[0])
+h0 = Extended(cash_index=cidx).rf_over_window(first)
+check("hurdle is the full window from the first decision", h0 > 0.3,
+      f"cash over the window on {first.cutoff.date()}: {h0:.1%}")
 
 # --------------------------------------------------------------------------
 print("\n=== covariance ===")
@@ -158,6 +165,131 @@ check("same-day execution flatters the result",
 
 rf = annualised(cash_index(book, "2026-01-01", "2026-11-27", market="TR"))
 check("cash benchmark is realistic", 0.2 < rf < 0.8, f"{rf:.2%} annualised")
+
+# --------------------------------------------------------------------------
+print("\n=== limits on every decision, not one ===")
+# The cap checks above look at a single date, which is how a bug that broke
+# both limits on 21 of 78 decisions passed this file for weeks. These record
+# what the strategy actually asked for at every decision in the full window.
+class _Recorder:
+    def __init__(self, inner):
+        self.inner, self.name, self.targets = inner, inner.name, []
+
+    def decide(self, view, held, meta):
+        t = self.inner.decide(view, held, meta)
+        self.targets.append((view.cutoff, t))
+        return t
+
+    def explain(self):
+        return self.inner.explain()
+
+    def last_note(self):
+        return self.inner.last_note()
+
+
+cret_full = cash_daily_returns(book, "2025-06-01", "2026-11-27", market="TR")
+for cls in (PriceOnly, Extended):
+    rec = _Recorder(cls(universe=UniverseParams(markets=("US", "TR")), cash_index=cidx))
+    full = run_backtest(book, rec, "2025-06-01", "2026-11-27",
+                        execution_lag=1, cash_returns=cret_full)
+    fund_breach, market_breach, worst_f, worst_m = 0, 0, 0.0, 0.0
+    for _, t in rec.targets:
+        if t is None or t.empty:
+            continue
+        worst_f = max(worst_f, float(t.max()))
+        fund_breach += int(float(t.max()) > wp.max_weight + 1e-9)
+        m = book.meta.reindex(t.index)["market"]
+        sh = max(float(t[m == k].sum()) for k in m.dropna().unique())
+        worst_m = max(worst_m, sh)
+        market_breach += int(sh > wp.max_per_market + 1e-9)
+    n = len(rec.targets)
+    check(f"{rec.name}: per-fund cap on all {n} targets", fund_breach == 0,
+          f"{fund_breach} breaches, largest {worst_f*100:.1f}%")
+    check(f"{rec.name}: market cap on all {n} targets", market_breach == 0,
+          f"{market_breach} breaches, largest {worst_m*100:.1f}%")
+    # Executed weights may sit above a cap by at most the no-trade band:
+    # a position that drifted up is left alone until it clears the band.
+    band = TradeParams().band
+    check(f"{rec.name}: executed weights within cap + band",
+          float(full.weights.max().max()) <= wp.max_weight + band + 1e-9,
+          f"largest executed {float(full.weights.max().max())*100:.1f}%")
+
+# --------------------------------------------------------------------------
+print("\n=== calendar ===")
+# TEFAS NAVs used to be filed one day early, which created Sunday rows that
+# held only Turkish prices and Friday rows that held only US prices.
+idx = book.prices.index
+check("no weekend rows in the panel", bool((idx.dayofweek < 5).all()),
+      f"{int((idx.dayofweek >= 5).sum())} weekend rows")
+us_cols = [c for c in book.prices.columns if c.startswith("US:")]
+tr_cols = [c for c in book.prices.columns if c.startswith("TR:")]
+recent = idx[idx >= pd.Timestamp("2025-06-01", tz="UTC")]
+by_day = pd.DataFrame({
+    "us": book.prices.loc[recent, us_cols].notna().sum(axis=1),
+    "tr": book.prices.loc[recent, tr_cols].notna().sum(axis=1),
+    "dow": recent.dayofweek})
+med = by_day.groupby("dow")[["us", "tr"]].median()
+check("both markets are populated on every weekday",
+      bool((med["us"] > 1000).all() and (med["tr"] > 500).all()),
+      " ".join(f"{'MTWTF'[d]}:{int(r.us)}/{int(r.tr)}" for d, r in med.iterrows()))
+dd = book.decision_dates("2025-06-01", "2026-11-27")
+fri = sum(1 for d in dd if d.dayofweek == 4)
+check("decisions fall on Friday", fri >= len(dd) - 4, f"{fri} of {len(dd)}")
+
+# --------------------------------------------------------------------------
+print("\n=== configuration ===")
+# config.json is what the runners read; the dataclass defaults are what any
+# code path that forgets to pass a parameter falls back to. They must agree.
+from portfolio.cash import MAX_VOL, SELECT_ROWS, USD_CASH  # noqa: E402
+from portfolio.config import CONFIG  # noqa: E402
+from portfolio.strategies import UniverseParams as _UP  # noqa: E402
+cfg_pairs = [("signal", CONFIG.signal, SignalParams()),
+             ("weights", CONFIG.weights, WeightParams()),
+             ("trading", CONFIG.trade, TradeParams()),
+             ("costs", CONFIG.costs, CostModel()),
+             ("universe", CONFIG.universe(), _UP())]
+diff = [f"{n}.{k}" for n, a, b in cfg_pairs
+        for k, v in a.__dict__.items() if v != b.__dict__.get(k)]
+check("config.json agrees with the code defaults", not diff, ", ".join(diff) or
+      f"version {CONFIG.version}, sha256 {CONFIG.digest}")
+check("config windows: search ends before the backtest starts",
+      CONFIG.search_end < CONFIG.start, f"{CONFIG.search_end} < {CONFIG.start}")
+check("config cash settings match cash.py",
+      CONFIG.raw["cash"]["hurdle_lead_days"] == HURDLE_LEAD
+      and CONFIG.raw["cash"]["basket_select_rows"] == SELECT_ROWS
+      and CONFIG.raw["cash"]["tr_basket_max_vol"] == MAX_VOL
+      and set(CONFIG.raw["cash"]["usd_cash_etfs"]) == USD_CASH)
+check("config regime floor matches the A3 default",
+      CONFIG.min_exposure == Extended().min_exposure)
+
+# --------------------------------------------------------------------------
+print("\n=== no information from after a decision ===")
+# The strongest test available: cut the panel at a fill day, rerun the
+# walk-forward, and require every decision up to the cut to be identical to
+# the full run. Anything computed on the whole panel rather than through an
+# AsOf view -- the cash basket was one -- shows up here as a difference.
+from portfolio.announce import run as _announce_run, truncate as _truncate  # noqa: E402
+from portfolio.cash import basket_keys  # noqa: E402
+cut_day = book.prices.index[book.prices.index.searchsorted(
+    pd.Timestamp("2026-03-13", tz="UTC")) + 1]
+bk_cut = _truncate(book, cut_day)
+check("cash basket is chosen before the first decision",
+      basket_keys(book, CONFIG.start, CONFIG.end) == basket_keys(bk_cut, CONFIG.start, str(cut_day.date())),
+      f"{len(basket_keys(book, CONFIG.start, CONFIG.end))} funds, identical with the panel cut at {cut_day.date()}")
+rec_full, res_full = _announce_run(book, CONFIG.end)
+rec_cut, res_cut = _announce_run(bk_cut, str(cut_day.date()))
+worst, n_cmp = 0.0, 0
+for d, logged in rec_cut.log.items():
+    a, b = rec_full.log[d]["target"], logged["target"]
+    ix = a.index.union(b.index)
+    worst = max(worst, float((a.reindex(ix).fillna(0) - b.reindex(ix).fillna(0)).abs().max()))
+    n_cmp += 1
+eq_full = {x["decisionDate"]: x["equity"] for x in res_full.decisions}
+eq_gap = max(abs(eq_full[x["decisionDate"]] - x["equity"]) for x in res_cut.decisions
+             if x["decisionDate"] in rec_cut.log)
+check("a run cut at a fill day reproduces every earlier decision",
+      n_cmp > 30 and worst < 1e-12 and eq_gap < 1e-6,
+      f"{n_cmp} decisions, max weight gap {worst:.1e}, max equity gap ₺{eq_gap:.2e}")
 
 # --------------------------------------------------------------------------
 print(f"\n{'='*54}")

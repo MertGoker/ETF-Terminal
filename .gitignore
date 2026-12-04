@@ -3,3 +3,7 @@ __pycache__/
 retriever/raw/
 .DS_Store
 control_plane/.venv/
+
+# report build outputs
+report/build/
+report/node_modules/

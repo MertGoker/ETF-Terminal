@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="422.402868pt" height="119.951pt" viewBox="0 0 422.402868 119.951" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-04T03:46:38.365301</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 119.951 
+L 422.402868 119.951 
+L 422.402868 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 7.66817 99.18 
+L 409.42817 99.18 
+L 409.42817 2.16 
+L 7.66817 2.16 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 7.66817 67.883226 
+L 147.662748 67.883226 
+L 147.662748 36.586452 
+L 7.66817 36.586452 
+z
+" clip-path="url(#p95bc63870a)" style="fill: #eef1f4; stroke: #c9ced5; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 147.662748 67.883226 
+L 199.680683 67.883226 
+L 199.680683 36.586452 
+L 147.662748 36.586452 
+z
+" clip-path="url(#p95bc63870a)" style="fill: #fce9f2; stroke: #c9ced5; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 200.378911 67.883226 
+L 390.296742 67.883226 
+L 390.296742 36.586452 
+L 200.378911 36.586452 
+z
+" clip-path="url(#p95bc63870a)" style="fill: #e8f0fa; stroke: #c9ced5; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <defs>
+       <path id="m4802047788" d="M 0 0 
+L 0 3.5 
+" style="stroke: #6b7480; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m4802047788" x="19.887148" y="99.18" style="fill: #6b7480; stroke: #6b7480; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 8.5px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #6b7480" x="19.887148" y="114.68" transform="rotate(-0 19.887148 114.68)">Jan 2024</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2">
+      <g>
+       <use xlink:href="#m4802047788" x="83.425835" y="99.18" style="fill: #6b7480; stroke: #6b7480; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 8.5px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #6b7480" x="83.425835" y="114.68" transform="rotate(-0 83.425835 114.68)">Jul 2024</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3">
+      <g>
+       <use xlink:href="#m4802047788" x="147.662748" y="99.18" style="fill: #6b7480; stroke: #6b7480; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 8.5px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #6b7480" x="147.662748" y="114.68" transform="rotate(-0 147.662748 114.68)">Jan 2025</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#m4802047788" x="210.85232" y="99.18" style="fill: #6b7480; stroke: #6b7480; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 8.5px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #6b7480" x="210.85232" y="114.68" transform="rotate(-0 210.85232 114.68)">Jul 2025</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5">
+      <g>
+       <use xlink:href="#m4802047788" x="275.089234" y="99.18" style="fill: #6b7480; stroke: #6b7480; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 8.5px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #6b7480" x="275.089234" y="114.68" transform="rotate(-0 275.089234 114.68)">Jan 2026</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#m4802047788" x="338.278806" y="99.18" style="fill: #6b7480; stroke: #6b7480; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_6">
+      <text style="font-size: 8.5px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #6b7480" x="338.278806" y="114.68" transform="rotate(-0 338.278806 114.68)">Jul 2026</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#m4802047788" x="402.51572" y="99.18" style="fill: #6b7480; stroke: #6b7480; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_7">
+      <text style="font-size: 8.5px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #6b7480" x="402.51572" y="114.68" transform="rotate(-0 402.51572 114.68)">Jan 2027</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2"/>
+   <g id="line2d_8">
+    <path d="M 202.124479 71.012903 
+L 202.124479 33.456774 
+" clip-path="url(#p95bc63870a)" style="fill: none; stroke: #a6005a; stroke-width: 1.1; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 387.852946 71.012903 
+L 387.852946 33.456774 
+" clip-path="url(#p95bc63870a)" style="fill: none; stroke: #a6005a; stroke-width: 1.1; stroke-linecap: square"/>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 7.4px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #1c2430" transform="translate(39.036881 49.526439)">history used for signals</text>
+    <text style="font-size: 7.4px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #1c2430" transform="translate(32.843428 59.634839)">(252+21 days of lookback)</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 7.4px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: middle; fill: #1c2430" x="173.671716" y="54.580639" transform="rotate(-0 173.671716 54.580639)">GA</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 7.4px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #1c2430" transform="translate(218.851311 49.526439)">walk-forward evaluation · 77 weekly decisions</text>
+    <text style="font-size: 7.4px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #1c2430" transform="translate(238.108654 59.634839)">parameters frozen, never revisited</text>
+   </g>
+   <g id="patch_6">
+    <path d="M 154.329531 19.340051 
+Q 163.002541 27.288511 171.675552 35.236971 
+" style="fill: none; stroke: #a6005a; stroke-width: 0.7; stroke-linecap: round"/>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 7px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; text-anchor: start; fill: #a6005a" x="72.952425" y="13.426839" transform="rotate(-0 72.952425 13.426839)">GA search window, in-sample (Jan–May 2025)</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 6.6px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #a6005a" transform="translate(202.124479 80.116645)">first decision</text>
+    <text style="font-size: 6.6px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #a6005a" transform="translate(202.124479 89.132245)">6 Jun 2025</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 6.6px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #a6005a" transform="translate(350.614509 80.116645)">last decision</text>
+    <text style="font-size: 6.6px; font-family: 'Avenir Next', 'Helvetica Neue', 'DejaVu Sans'; fill: #a6005a" transform="translate(349.289352 89.132245)">20 Nov 2026</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p95bc63870a">
+   <rect x="7.66817" y="2.16" width="401.76" height="97.02"/>
+  </clipPath>
+ </defs>
+</svg>
